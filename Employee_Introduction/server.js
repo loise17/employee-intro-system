@@ -35,7 +35,7 @@ if (employeeCount === 0) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const seeds = [
-    ['EMP001', '朱勇红', '项目负责人', '开发1组', 'dev1', 'PRODUCT & STRATEGY', '连接用户需求与产品方向，推动团队把复杂问题转化为简单、可靠的解决方案。', 'zhu-yonghong.jpg', ['Java', 'Spring Boot', 'Docker']],
+    ['EMP001', '朱勇红', '部长', '开发1组', 'dev1', 'PRODUCT & STRATEGY', '连接用户需求与产品方向，推动团队把复杂问题转化为简单、可靠的解决方案。', 'zhu-yonghong.jpg', ['Java', 'Spring Boot', 'Docker']],
     ['EMP002', '张媛媛', '技术负责人', '开发2组', 'dev2', 'ENGINEERING', '负责系统架构与工程质量，关注安全、性能以及可以长期演进的技术基础。', '', []],
     ['EMP003', '周宁', '体验设计师', '人事部', 'hr', 'DESIGN', '从研究到交互与视觉，让每一次操作自然清晰，也让技术产品拥有温度。', '', []]
   ];
@@ -51,8 +51,15 @@ if (employeeCount === 0) {
   }
 }
 
+database.prepare("UPDATE employees SET title = '部长', updated_at = ? WHERE id = 'EMP001' AND title = '项目负责人'").run(new Date().toISOString());
+
 const groups = new Set(['dev1', 'dev2', 'hr']);
-const selectEmployees = database.prepare('SELECT * FROM employees ORDER BY id');
+const selectEmployees = database.prepare(`
+  SELECT * FROM employees
+  ORDER BY
+    CASE WHEN title LIKE '%部长%' OR title LIKE '%负责人%' OR title LIKE '%经理%' OR title LIKE '%主管%' OR title LIKE '%总监%' OR title LIKE '%director%' OR title LIKE '%manager%' OR title LIKE '%lead%' THEN 0 ELSE 1 END,
+    id
+`);
 const selectEmployee = database.prepare('SELECT * FROM employees WHERE id = ?');
 
 function employeeFromRow(row) {
