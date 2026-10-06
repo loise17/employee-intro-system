@@ -82,7 +82,7 @@ body {
   padding-bottom: 4px;
 }
 
-.nav-actions { display: flex; align-items: center; gap: 18px; }
+.nav-actions { display: flex; align-items: center; gap: 18px; margin-left: auto; }
 .locale-switch { display: flex; padding: 3px; border: 1px solid #ffffff2f; border-radius: 999px; background: #05050966; backdrop-filter: blur(10px); }
 .locale-button { min-width: 48px; height: 28px; padding: 0 10px; border: 0; border-radius: 999px; color: #aeb0bd; background: transparent; font: inherit; font-size: 10px; font-weight: 700; letter-spacing: .06em; cursor: pointer; }
 .locale-button.active { color: #07070b; background: #fff; }

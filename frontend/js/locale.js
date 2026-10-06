@@ -4,14 +4,14 @@
     ['认识团队', 'チーム紹介'], ['认识每一位', '一人ひとりの'], ['创造者。', 'クリエイター。'],
     ['我们来自不同领域，因为对可靠技术与优秀体验的共同追求走到一起。', '異なる分野から集まり、信頼できる技術と優れた体験を共に追求しています。'],
     ['向下了解团队', 'スクロールしてチームを見る'], ['员工介绍', 'スタッフ紹介'],
-    ['开发1组', '開発1組'], ['开发2组', '開発2組'], ['人事部', '人事部'],
+    ['开发1组', '開発1組'], ['开发2组', '開発2組'], ['人事部', '人事部'], ['解决方案开发3部', 'ソリューション開発３部'],
     ['＋ 添加同事', '＋ メンバーを追加'], ['查看详细资料 →', 'プロフィールを見る →'],
     ['我的技术专长', '得意な技術'],
     ['选择一位员工，再勾选擅长或经常使用的技术。每位员工的选择会独立保存在当前浏览器中。', 'スタッフを選び、得意または日常的に使用する技術を選択してください。選択内容はスタッフごとにこのブラウザへ保存されます。'],
     ['没有匹配的技术，可以在下面添加。', '一致する技術がありません。下から追加できます。'],
     ['＋ 添加技术', '＋ 技術を追加'], ['清空', 'クリア'], ['保存专长', '得意分野を保存'],
     ['尚未选择技术', '技術が選択されていません'], ['没有找到匹配的员工，请尝试其他关键词。', '該当するスタッフが見つかりません。別のキーワードをお試しください。'],
-    ['← 返回 CodeGuard AI', '← CodeGuard AI に戻る'], ['返回团队名片', 'チームカードに戻る'],
+    ['返回团队名片', 'チームカードに戻る'],
     ['＜喜欢、擅长的事情＞', '＜好き・得意なこと＞'], ['＜不喜欢、不擅长的事情＞', '＜嫌い・苦手なこと＞'],
     ['＜兴趣爱好＞', '＜趣味＞'], ['＜梦想＞', '＜夢＞'], ['＜喜欢的食物＞', '＜好きな食べ物＞'],
     ['＜出生地＞', '＜出身地＞'], ['＜现在最想要的东西或\n最想去的地方＞', '＜今一番ほしいものや\n行きたい場所など＞'],
@@ -38,9 +38,8 @@
     });
   }
 
-  function setLocale(locale) {
+  function applyLocale(locale) {
     translateTextNodes(document.body, locale === 'ja' ? translations : reverseTranslations);
-    document.documentElement.lang = locale === 'ja' ? 'ja' : 'zh-CN';
     document.querySelector('#employee-search').placeholder = placeholders[locale].employee;
     document.querySelectorAll('[data-skill-search]').forEach((input) => { input.placeholder = placeholders[locale].skill; });
     document.querySelectorAll('[data-skill-custom-input]').forEach((input) => { input.placeholder = placeholders[locale].custom; });
@@ -49,10 +48,17 @@
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
+  }
+
+  function setLocale(locale) {
+    document.documentElement.lang = locale === 'ja' ? 'ja' : 'zh-CN';
     localStorage.setItem(localeKey, locale);
+    window.dispatchEvent(new CustomEvent('locale-changed', { detail: { locale } }));
+    applyLocale(locale);
     document.querySelector('#employee-search').dispatchEvent(new Event('input'));
   }
 
+  window.addEventListener('employees-loaded', () => applyLocale(document.documentElement.lang.startsWith('ja') ? 'ja' : 'zh'));
   document.querySelectorAll('[data-locale]').forEach((button) => button.addEventListener('click', () => setLocale(button.dataset.locale)));
   setLocale(localStorage.getItem(localeKey) === 'ja' ? 'ja' : 'zh');
 })();

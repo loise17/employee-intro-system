@@ -27,6 +27,16 @@ database.exec(`
   );
 `);
 
+const existingColumns = new Set(database.prepare('PRAGMA table_info(employees)').all().map((column) => column.name));
+for (const [column, definition] of [
+  ['name_ja', "TEXT NOT NULL DEFAULT ''"],
+  ['title_ja', "TEXT NOT NULL DEFAULT ''"],
+  ['bio_ja', "TEXT NOT NULL DEFAULT ''"],
+  ['details_ja', `TEXT NOT NULL DEFAULT '["","","","","","","",""]'`]
+]) {
+  if (!existingColumns.has(column)) database.exec(`ALTER TABLE employees ADD COLUMN ${column} ${definition}`);
+}
+
 const employeeCount = database.prepare('SELECT COUNT(*) AS count FROM employees').get().count;
 if (employeeCount === 0) {
   const now = new Date().toISOString();
@@ -53,7 +63,7 @@ if (employeeCount === 0) {
 
 database.exec("UPDATE employees SET photo = 'images/' || photo WHERE photo <> '' AND photo NOT LIKE '%/%' AND photo NOT LIKE '%:%'");
 
-const groups = new Set(['dev1', 'dev2', 'hr']);
+const groups = new Set(['dev1', 'dev2', 'hr', 'sd3']);
 const selectEmployees = database.prepare('SELECT * FROM employees ORDER BY id');
 const selectEmployee = database.prepare('SELECT * FROM employees WHERE id = ?');
 
@@ -67,8 +77,12 @@ function employeeFromRow(row) {
     group: row.group_key,
     englishRole: row.english_role,
     bio: row.bio,
+    nameJa: row.name_ja,
+    titleJa: row.title_ja,
+    bioJa: row.bio_ja,
     photo: row.photo,
     details: JSON.parse(row.details),
+    detailsJa: JSON.parse(row.details_ja),
     skills: JSON.parse(row.skills),
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -109,12 +123,16 @@ function cleanEmployee(payload, current = {}) {
   const englishRole = cleanText(payload.englishRole ?? current.englishRole ?? '', '英文职能', 100);
   const bio = cleanText(payload.bio ?? current.bio ?? '', '个人简介', 1000);
   const photo = cleanText(payload.photo ?? current.photo ?? '', '照片路径', 200);
+  const nameJa = cleanText(payload.nameJa ?? current.nameJa ?? '', '日文姓名', 80);
+  const titleJa = cleanText(payload.titleJa ?? current.titleJa ?? '', '日文职位', 100);
+  const bioJa = cleanText(payload.bioJa ?? current.bioJa ?? '', '日文简介', 1000);
   const details = payload.details ?? current.details ?? Array(8).fill('');
-  if (!groups.has(group)) throw Object.assign(new Error('分组必须是 dev1、dev2 或 hr。'), { status: 400 });
-  if (!Array.isArray(details) || details.length !== 8 || details.some((item) => typeof item !== 'string' || item.length > 1000)) {
+  const detailsJa = payload.detailsJa ?? current.detailsJa ?? Array(8).fill('');
+  if (!groups.has(group)) throw Object.assign(new Error('分组必须是 dev1、dev2、hr 或 sd3。'), { status: 400 });
+  if ([details, detailsJa].some((list) => !Array.isArray(list) || list.length !== 8 || list.some((item) => typeof item !== 'string' || item.length > 1000))) {
     throw Object.assign(new Error('详细资料必须是 8 项、每项不超过 1000 个字符的文本数组。'), { status: 400 });
   }
-  return { name, title, department, group, englishRole, bio, photo, details };
+  return { name, title, department, group, englishRole, bio, photo, details, nameJa, titleJa, bioJa, detailsJa };
 }
 
 function handleEmployees(request, response, url) {
@@ -135,8 +153,8 @@ async function createEmployee(request, response) {
     const nextNumber = database.prepare("SELECT COALESCE(MAX(CAST(SUBSTR(id, 4) AS INTEGER)), 0) + 1 AS next FROM employees WHERE id GLOB 'EMP[0-9]*'").get().next;
     const id = `EMP${String(nextNumber).padStart(3, '0')}`;
     const now = new Date().toISOString();
-    database.prepare(`INSERT INTO employees (id, name, title, department, group_key, english_role, bio, photo, details, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, employee.name, employee.title, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), now, now);
+    database.prepare(`INSERT INTO employees (id, name, title, department, group_key, english_role,     bio, photo, details, name_ja, title_ja, bio_ja, details_ja, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, employee.name, employee.title, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, now);
     sendJson(response, 201, employeeFromRow(selectEmployee.get(id)));
   } catch (error) {
     sendJson(response, error.status || 500, { error: error.message || '员工创建失败。' });
@@ -150,8 +168,8 @@ async function updateEmployee(request, response, id) {
     const current = employeeFromRow(row);
     const employee = cleanEmployee(await readJson(request), current);
     const now = new Date().toISOString();
-    database.prepare(`UPDATE employees SET name = ?, title = ?, department = ?, group_key = ?, english_role = ?, bio = ?, photo = ?, details = ?, updated_at = ? WHERE id = ?`)
-      .run(employee.name, employee.title, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), now, id);
+    database.prepare(`UPDATE employees SET name = ?, title = ?, department = ?, group_key = ?, english_role = ?, bio = ?, photo = ?,     details = ?, name_ja = ?, title_ja = ?, bio_ja = ?, details_ja = ?, updated_at = ? WHERE id = ?`)
+          .run(employee.name, employee.title, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, id);
     sendJson(response, 200, employeeFromRow(selectEmployee.get(id)));
   } catch (error) {
     sendJson(response, error.status || 500, { error: error.message || '员工信息保存失败。' });

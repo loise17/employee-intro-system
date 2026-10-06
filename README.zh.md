@@ -11,10 +11,18 @@
 
 ## 启动
 
-在终端进入本项目目录后运行：
+在终端进入项目根目录（包含 `package.json` 的目录）后运行：
 
 ```bash
 npm start
+```
+
+`npm start` 实际执行的是 `node backend/server.js`。在 `backend/`、`frontend/` 等子目录中运行也可以，因为 npm 会向上查找 `package.json`；但不能在 `package.json` 所在目录的上级目录运行。
+
+也可以不经过 npm 直接启动。所有路径都以 `server.js` 所在位置为基准解析，与当前目录无关：
+
+```bash
+node backend/server.js
 ```
 
 默认服务地址为 <http://127.0.0.1:3000>。页面文件是 `frontend/index.html`，可通过 `/` 或 <http://127.0.0.1:3000/index.html> 访问。
@@ -22,7 +30,18 @@ npm start
 修改端口：
 
 ```bash
+# macOS / Linux / Git Bash
 PORT=3001 npm start
+```
+
+```powershell
+# Windows PowerShell
+$env:PORT = 3001; npm start
+```
+
+```bat
+:: Windows 命令提示符
+set PORT=3001 && npm start
 ```
 
 ## 目录结构
@@ -87,4 +106,6 @@ PORT=3001 npm start
 }
 ```
 
-员工分组 `group` 可使用 `dev1`、`dev2` 或 `hr`。详细资料 `details` 是包含 8 个字符串的数组；省略时会保留现有内容，新增员工则初始化为空数组。
+员工分组 `group` 可使用 `dev1`、`dev2`、`hr` 或 `sd3`。详细资料 `details` 是包含 8 个字符串的数组；省略时会保留现有内容，新增员工则初始化为空数组。
+
+日语版内容使用可选字段 `nameJa`、`titleJa`、`bioJa` 和 `detailsJa`（对应数据库列 `name_ja`、`title_ja`、`bio_ja`、`details_ja`）。页面切换为日语时显示这些字段（为空则回退到中文姓名），并且日语模式下的编辑会保存到这些字段。

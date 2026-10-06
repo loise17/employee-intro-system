@@ -11,10 +11,18 @@
 
 ## 起動
 
-ターミナルでこのプロジェクトのディレクトリに移動し、次のコマンドを実行します。
+ターミナルでプロジェクトのルートディレクトリ（`package.json` のあるディレクトリ）に移動し、次のコマンドを実行します。
 
 ```bash
 npm start
+```
+
+`npm start` は内部で `node backend/server.js` を実行します。`backend/` や `frontend/` などサブディレクトリからでも、npm が上位の `package.json` を探すため実行できます。`package.json` より上位のディレクトリからは実行できません。
+
+`npm` を使わず直接起動することもできます。パスはすべて `server.js` の位置を基準に解決されるため、カレントディレクトリは問いません。
+
+```bash
+node backend/server.js
 ```
 
 既定のサーバーアドレスは <http://127.0.0.1:3000> です。ページファイルは `frontend/index.html` で、`/` または <http://127.0.0.1:3000/index.html> からアクセスできます。
@@ -22,7 +30,18 @@ npm start
 ポートを変更する場合：
 
 ```bash
+# macOS / Linux / Git Bash
 PORT=3001 npm start
+```
+
+```powershell
+# Windows PowerShell
+$env:PORT = 3001; npm start
+```
+
+```bat
+:: Windows コマンドプロンプト
+set PORT=3001 && npm start
 ```
 
 ## ディレクトリ構成
@@ -87,4 +106,6 @@ PORT=3001 npm start
 }
 ```
 
-社員グループ `group` には `dev1`、`dev2`、`hr` を指定できます。詳細プロフィール `details` は 8 個の文字列を持つ配列です。省略した場合は既存の内容が保持され、新規社員では空の配列で初期化されます。
+社員グループ `group` には `dev1`、`dev2`、`hr`、`sd3` を指定できます。詳細プロフィール `details` は 8 個の文字列を持つ配列です。省略した場合は既存の内容が保持され、新規社員では空の配列で初期化されます。
+
+日本語表示用に、任意項目 `nameJa`、`titleJa`、`bioJa`、`detailsJa`（DB 列は `name_ja`、`title_ja`、`bio_ja`、`details_ja`）を使用できます。ページを日本語表示に切り替えるとこれらが表示され（空の場合は中国語の氏名に代替）、日本語表示での編集もこれらの項目に保存されます。
