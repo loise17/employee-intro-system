@@ -1,3 +1,5 @@
+**简体中文** | [日本語](./README.ja.md)
+
 # 员工介绍
 
 一个基于原生 HTML、CSS、JavaScript、Node.js 和 SQLite 的员工介绍页面。员工资料和每位员工的技术专长保存在本地 SQLite 数据库中。
