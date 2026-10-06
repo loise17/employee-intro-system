@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>员工介绍｜CodeGuard AI</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+  <main class="hero">
+    <canvas id="dynamic-rainbow" aria-hidden="true"></canvas>
+    <div class="veil"></div>
+    <header class="nav">
+      <div class="brand"><i></i>CODEGUARD AI</div>
+      <div class="nav-actions">
+        <a href="#team">认识团队</a>
+        <div class="locale-switch" aria-label="语言切换">
+          <button class="locale-button active" type="button" data-locale="zh">中文</button>
+          <button class="locale-button" type="button" data-locale="ja">日本語</button>
+        </div>
+      </div>
+    </header>
+    <section class="copy" id="start">
+      <p class="eyebrow">OUR PEOPLE / 2026</p>
+      <h1><span><b>认识每一位</b></span><span><b>创造者。</b></span></h1>
+      <p class="description">我们来自不同领域，因为对可靠技术与优秀体验的共同追求走到一起。</p>
+    </section>
+    <div class="bottom"><span><i class="down">↓</i>向下了解团队</span><span>01 / 02</span></div>
+  </main>
+  <section class="team" id="team">
+    <div class="team-heading">
+      <div>
+        <p>MEET THE TEAM</p>
+        <h2>员工介绍</h2>
+      </div>
+      <div class="employee-search-wrap">
+        <input class="employee-search" id="employee-search" type="search" placeholder="检索员工姓名、职位或部门" autocomplete="off" aria-label="检索员工">
+        <button class="employee-search-clear" id="employee-search-clear" type="button" aria-label="清空检索" hidden>×</button>
+        <p class="employee-search-result" id="employee-search-result" aria-live="polite"></p>
+      </div>
+    </div>
+    <p class="employee-search-empty" id="employee-search-empty" hidden>没有找到匹配的员工，请尝试其他关键词。</p>
+    <p class="employee-data-status" id="employee-data-status" role="status" aria-live="polite">正在读取员工资料…</p>
+    <div class="team-groups">
+      <section class="team-group" data-group="dev1">
+        <header class="team-group-heading"><h3>开发1组</h3><span>DEVELOPMENT TEAM 01</span></header>
+        <div class="people" data-group-people="dev1">
+        </div>
+        <button class="add-people group-add-person" data-add-group="dev1" type="button">＋ 添加同事</button>
+      </section>
+      <section class="team-group" data-group="dev2">
+        <header class="team-group-heading"><h3>开发2组</h3><span>DEVELOPMENT TEAM 02</span></header>
+        <div class="people" data-group-people="dev2">
+        </div>
+        <button class="add-people group-add-person" data-add-group="dev2" type="button">＋ 添加同事</button>
+      </section>
+      <section class="team-group" data-group="hr">
+        <header class="team-group-heading"><h3>人事部</h3><span>HUMAN RESOURCES</span></header>
+        <div class="people" data-group-people="hr">
+        </div>
+        <button class="add-people group-add-person" data-add-group="hr" type="button">＋ 添加同事</button>
+      </section>
+    </div>
+    <div id="employee-profiles"></div>
+    <div style="max-width:1180px;margin:0 auto"><a class="home-link" href="index.html">← 返回 CodeGuard AI</a></div>
+    <footer class="page-footer">
+      <a class="back-to-top" href="#start" aria-label="返回网站最上方">
+        <i aria-hidden="true">↑</i>
+        <span>上へ</span>
+      </a>
+    </footer>
+  </section>
+  <script src="js/employees.js"></script>
+  <script src="js/locale.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/skills-legacy.js"></script>
+  <script src="js/hero-and-drafts.js"></script>
+</body>
+
+</html>

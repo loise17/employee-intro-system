@@ -3,9 +3,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
-const root = __dirname;
+const root = path.resolve(__dirname, '..', 'frontend');
 const port = Number(process.env.PORT || 3000);
-const dataDirectory = path.join(root, 'data');
+const dataDirectory = path.join(__dirname, 'data');
 fs.mkdirSync(dataDirectory, { recursive: true });
 
 const database = new DatabaseSync(path.join(dataDirectory, 'employees.sqlite'));
@@ -35,7 +35,7 @@ if (employeeCount === 0) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const seeds = [
-    ['EMP001', '朱勇红', '项目负责人', '开发1组', 'dev1', 'PRODUCT & STRATEGY', '连接用户需求与产品方向，推动团队把复杂问题转化为简单、可靠的解决方案。', 'zhu-yonghong.jpg', ['Java', 'Spring Boot', 'Docker']],
+    ['EMP001', '朱勇红', '项目负责人', '开发1组', 'dev1', 'PRODUCT & STRATEGY', '连接用户需求与产品方向，推动团队把复杂问题转化为简单、可靠的解决方案。', 'images/zhu-yonghong.jpg', ['Java', 'Spring Boot', 'Docker']],
     ['EMP002', '张媛媛', '技术负责人', '开发2组', 'dev2', 'ENGINEERING', '负责系统架构与工程质量，关注安全、性能以及可以长期演进的技术基础。', '', []],
     ['EMP003', '周宁', '体验设计师', '人事部', 'hr', 'DESIGN', '从研究到交互与视觉，让每一次操作自然清晰，也让技术产品拥有温度。', '', []]
   ];
@@ -50,6 +50,8 @@ if (employeeCount === 0) {
     throw error;
   }
 }
+
+database.exec("UPDATE employees SET photo = 'images/' || photo WHERE photo <> '' AND photo NOT LIKE '%/%' AND photo NOT LIKE '%:%'");
 
 const groups = new Set(['dev1', 'dev2', 'hr']);
 const selectEmployees = database.prepare('SELECT * FROM employees ORDER BY id');
@@ -179,7 +181,7 @@ async function handleSkills(request, response, id) {
 }
 
 function serveStatic(request, response, url) {
-  const requested = url.pathname === '/' ? '/rainbow.html' : url.pathname;
+  const requested = url.pathname === '/' ? '/index.html' : url.pathname;
   let filePath;
   try {
     filePath = path.resolve(root, `.${decodeURIComponent(requested)}`);
@@ -196,7 +198,7 @@ function serveStatic(request, response, url) {
       response.writeHead(404);
       return response.end('Not found');
     }
-    const types = { '.html': 'text/html; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+    const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
     response.writeHead(200, {
       'Content-Type': types[path.extname(filePath)] || 'application/octet-stream',
       'Cache-Control': 'no-store'

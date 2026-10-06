@@ -17,13 +17,29 @@
 npm start
 ```
 
-默认服务地址为 <http://127.0.0.1:3000>。本目录的页面文件名是 `index.html`，请访问 <http://127.0.0.1:3000/index.html>。
+默认服务地址为 <http://127.0.0.1:3000>。页面文件是 `frontend/index.html`，可通过 `/` 或 <http://127.0.0.1:3000/index.html> 访问。
 
 修改端口：
 
 ```bash
 PORT=3001 npm start
 ```
+
+## 目录结构
+
+```text
+├─ backend/
+│  ├─ server.js            # API、SQLite 以及前端静态文件服务
+│  └─ data/employees.sqlite
+├─ frontend/
+│  ├─ index.html           # 仅保留页面结构
+│  ├─ css/styles.css       # 样式
+│  ├─ js/                  # 脚本（员工管理、语言切换、搜索等）
+│  └─ images/              # 员工照片
+└─ package.json
+```
+
+后端在同一个进程中同时提供 API 和前端页面，因此只需 `npm start` 即可启动。
 
 ## 功能
 
@@ -34,7 +50,7 @@ PORT=3001 npm start
 
 ## 数据库
 
-数据库文件位于 `data/employees.sqlite`。首次启动时服务会自动创建数据表；如果数据库中没有员工记录，会插入三条示例员工资料。已有数据库不会重复初始化。
+数据库文件位于 `backend/data/employees.sqlite`。首次启动时服务会自动创建数据表；如果数据库中没有员工记录，会插入三条示例员工资料。已有数据库不会重复初始化。
 
 建议在停止服务后备份数据库文件。不要删除 `employees.sqlite`，除非确实希望重置员工数据；删除后再次启动会重新建立数据库并写入示例员工。
 
