@@ -1,0 +1,288 @@
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { Pool } = require('pg');
+const express = require('express');
+const skillRoutes = require('./routes/skillRoutes');
+
+const root = __dirname;
+const frontendRoot = path.resolve(__dirname, '..', 'frontend');
+const app = express();
+app.get('/admin', (_req, res) => res.sendFile(path.join(root, 'admin.html')));
+// 技能数据使用独立的 skill_db，避免与员工介绍库的 employees 表冲突。
+const skillDatabase = new Pool({
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT || 5432),
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: 'skill_db'
+});
+app.locals.dbPool = skillDatabase;
+app.use('/api/admin', skillRoutes);
+const port = Number(process.env.PORT || 3000);
+const databaseConfig = process.env.DATABASE_URL
+  ? { connectionString: process.env.DATABASE_URL }
+  : {
+      host: process.env.DB_HOST,
+      port: Number(process.env.DB_PORT || 5432),
+      user: process.env.DB_USER,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_NAME
+    };
+if (!databaseConfig.connectionString && (!databaseConfig.host || !databaseConfig.user || !databaseConfig.database)) {
+  throw new Error('请在 .env 中配置 DATABASE_URL，或配置 DB_HOST、DB_PORT、DB_USER、DB_PASSWORD 和 DB_NAME。');
+}
+const database = new Pool(databaseConfig);
+
+async function initializeDatabase() {
+  await database.query(`
+    CREATE TABLE IF NOT EXISTS employees (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    department TEXT NOT NULL DEFAULT '',
+    group_key TEXT NOT NULL DEFAULT 'dev1',
+    english_role TEXT NOT NULL DEFAULT '',
+    bio TEXT NOT NULL DEFAULT '',
+    photo TEXT NOT NULL DEFAULT '',
+    details JSONB NOT NULL DEFAULT '["","","","","","","",""]'::jsonb,
+    skills JSONB NOT NULL DEFAULT '[]'::jsonb,
+    name_ja TEXT NOT NULL DEFAULT '',
+    title_ja TEXT NOT NULL DEFAULT '',
+    bio_ja TEXT NOT NULL DEFAULT '',
+    details_ja JSONB NOT NULL DEFAULT '["","","","","","","",""]'::jsonb,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  `);
+  await database.query("UPDATE employees SET photo = 'images/' || photo WHERE photo <> '' AND photo NOT LIKE '%/%' AND photo NOT LIKE '%:%'");
+
+  const { rows: [{ count }] } = await database.query('SELECT COUNT(*)::integer AS count FROM employees');
+  if (count === 0) {
+  const now = new Date().toISOString();
+  const seeds = [
+    ['EMP001', '朱勇红', '部长', '开发1组', 'dev1', 'PRODUCT & STRATEGY', '连接用户需求与产品方向，推动团队把复杂问题转化为简单、可靠的解决方案。', 'images/zhu-yonghong.jpg', ['Java', 'Spring Boot', 'Docker']],
+    ['EMP002', '张媛媛', '技术负责人', '开发2组', 'dev2', 'ENGINEERING', '负责系统架构与工程质量，关注安全、性能以及可以长期演进的技术基础。', '', []],
+    ['EMP003', '周宁', '体验设计师', '人事部', 'hr', 'DESIGN', '从研究到交互与视觉，让每一次操作自然清晰，也让技术产品拥有温度。', '', []]
+  ];
+  const client = await database.connect();
+  try {
+    await client.query('BEGIN');
+    for (const [id, name, title, department, groupKey, englishRole, bio, photo, skills] of seeds) {
+      await client.query(`INSERT INTO employees (id, name, title, department, group_key, english_role, bio, photo, details, skills, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12)`,
+      [id, name, title, department, groupKey, englishRole, bio, photo, JSON.stringify(Array(8).fill('')), JSON.stringify(skills), now, now]);
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+  }
+}
+
+const groups = new Set(['dev1', 'dev2', 'hr', 'sd3']);
+const selectEmployees = `
+  SELECT * FROM employees
+  ORDER BY
+    CASE WHEN title ILIKE '%部长%' OR title ILIKE '%负责人%' OR title ILIKE '%经理%' OR title ILIKE '%主管%' OR title ILIKE '%总监%' OR title ILIKE '%director%' OR title ILIKE '%manager%' OR title ILIKE '%lead%' THEN 0 ELSE 1 END,
+    id
+`;
+const selectEmployee = 'SELECT * FROM employees WHERE id = $1';
+
+function employeeFromRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    title: row.title,
+    department: row.department,
+    group: row.group_key,
+    englishRole: row.english_role,
+    bio: row.bio,
+    nameJa: row.name_ja,
+    titleJa: row.title_ja,
+    bioJa: row.bio_ja,
+    photo: row.photo,
+    details: row.details,
+    detailsJa: row.details_ja,
+    skills: row.skills,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
+
+function sendJson(response, status, value) {
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  response.end(JSON.stringify(value));
+}
+
+async function readJson(request) {
+  let body = '';
+  for await (const chunk of request) {
+    body += chunk;
+    if (body.length > 100_000) throw Object.assign(new Error('请求内容过大。'), { status: 413 });
+  }
+  try {
+    return JSON.parse(body || '{}');
+  } catch {
+    throw Object.assign(new Error('请求 JSON 格式无效。'), { status: 400 });
+  }
+}
+
+function cleanText(value, field, maxLength, required = false) {
+  if (typeof value !== 'string') throw Object.assign(new Error(`${field} 必须是文本。`), { status: 400 });
+  const text = value.trim();
+  if (required && !text) throw Object.assign(new Error(`${field} 不能为空。`), { status: 400 });
+  if (text.length > maxLength) throw Object.assign(new Error(`${field} 不能超过 ${maxLength} 个字符。`), { status: 400 });
+  return text;
+}
+
+function cleanEmployee(payload, current = {}) {
+  const name = cleanText(payload.name ?? current.name ?? '', '姓名', 80, true);
+  const title = cleanText(payload.title ?? current.title ?? '', '职位', 100);
+  const department = cleanText(payload.department ?? current.department ?? '', '部门', 100);
+  const group = cleanText(payload.group ?? current.group ?? 'dev1', '分组', 20);
+  const englishRole = cleanText(payload.englishRole ?? current.englishRole ?? '', '英文职能', 100);
+  const bio = cleanText(payload.bio ?? current.bio ?? '', '个人简介', 1000);
+  const photo = cleanText(payload.photo ?? current.photo ?? '', '照片路径', 200);
+  const nameJa = cleanText(payload.nameJa ?? current.nameJa ?? '', '日文姓名', 80);
+  const titleJa = cleanText(payload.titleJa ?? current.titleJa ?? '', '日文职位', 100);
+  const bioJa = cleanText(payload.bioJa ?? current.bioJa ?? '', '日文简介', 1000);
+  const details = payload.details ?? current.details ?? Array(8).fill('');
+  const detailsJa = payload.detailsJa ?? current.detailsJa ?? Array(8).fill('');
+  if (!groups.has(group)) throw Object.assign(new Error('分组必须是 dev1、dev2、hr 或 sd3。'), { status: 400 });
+  if ([details, detailsJa].some((list) => !Array.isArray(list) || list.length !== 8 || list.some((item) => typeof item !== 'string' || item.length > 1000))) {
+    throw Object.assign(new Error('详细资料必须是 8 项、每项不超过 1000 个字符的文本数组。'), { status: 400 });
+  }
+  return { name, title, department, group, englishRole, bio, photo, details, nameJa, titleJa, bioJa, detailsJa };
+}
+
+function handleEmployees(request, response, url) {
+  if (request.method === 'GET' && url.pathname === '/api/v1/employees') {
+    void database.query(selectEmployees).then(({ rows }) => sendJson(response, 200, rows.map(employeeFromRow)))
+      .catch(() => sendJson(response, 500, { error: '员工资料读取失败。' }));
+    return;
+  }
+  const match = url.pathname.match(/^\/api\/v1\/employees\/(EMP\d+)$/i);
+  if (request.method === 'PUT' && match) return updateEmployee(request, response, match[1].toUpperCase());
+  if (request.method === 'POST' && url.pathname === '/api/v1/employees') return createEmployee(request, response);
+  return false;
+}
+
+async function createEmployee(request, response) {
+  try {
+    const payload = await readJson(request);
+    const employee = cleanEmployee(payload);
+    const { rows: [{ next: nextNumber }] } = await database.query("SELECT COALESCE(MAX(SUBSTRING(id FROM 4)::integer), 0) + 1 AS next FROM employees WHERE id ~ '^EMP[0-9]+$'");
+    const id = `EMP${String(nextNumber).padStart(3, '0')}`;
+    const now = new Date().toISOString();
+    await database.query(`INSERT INTO employees (id, name, title, department, group_key, english_role, bio, photo, details, name_ja, title_ja, bio_ja, details_ja, created_at, updated_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12, $13::jsonb, $14, $15)`,
+    [id, employee.name, employee.title, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, now]);
+    const { rows: [created] } = await database.query(selectEmployee, [id]);
+    sendJson(response, 201, employeeFromRow(created));
+  } catch (error) {
+    sendJson(response, error.status || 500, { error: error.message || '员工创建失败。' });
+  }
+}
+
+async function updateEmployee(request, response, id) {
+  try {
+    const { rows: [row] } = await database.query(selectEmployee, [id]);
+    if (!row) return sendJson(response, 404, { error: '没有找到该员工。' });
+    const current = employeeFromRow(row);
+    const employee = cleanEmployee(await readJson(request), current);
+    const now = new Date().toISOString();
+    await database.query(`UPDATE employees SET name = $1, title = $2, department = $3, group_key = $4, english_role = $5, bio = $6, photo = $7,
+      details = $8::jsonb, name_ja = $9, title_ja = $10, bio_ja = $11, details_ja = $12::jsonb, updated_at = $13 WHERE id = $14`,
+    [employee.name, employee.title, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, id]);
+    const { rows: [updated] } = await database.query(selectEmployee, [id]);
+    sendJson(response, 200, employeeFromRow(updated));
+  } catch (error) {
+    sendJson(response, error.status || 500, { error: error.message || '员工信息保存失败。' });
+  }
+}
+
+async function handleSkills(request, response, id) {
+  const { rows: [row] } = await database.query(selectEmployee, [id]);
+  if (!row) return sendJson(response, 404, { error: '没有找到该员工。' });
+  if (request.method === 'GET') return sendJson(response, 200, { employeeId: id, skills: row.skills });
+  if (!['POST', 'PUT'].includes(request.method)) {
+    response.writeHead(405, { Allow: 'GET, POST, PUT' });
+    return response.end('Method not allowed');
+  }
+  try {
+    const payload = await readJson(request);
+    if (!Array.isArray(payload.skills) || payload.skills.some((skill) => typeof skill !== 'string' || skill.length > 30)) {
+      return sendJson(response, 400, { error: 'skills 必须是字符串数组，每项最多 30 个字符。' });
+    }
+    const skills = [...new Set(payload.skills.map((skill) => skill.trim()).filter(Boolean))];
+    if (skills.length > 100) return sendJson(response, 400, { error: '最多保存 100 项技术。' });
+    await database.query('UPDATE employees SET skills = $1::jsonb, updated_at = $2 WHERE id = $3', [JSON.stringify(skills), new Date().toISOString(), id]);
+    sendJson(response, 200, { employeeId: id, skills });
+  } catch (error) {
+    sendJson(response, error.status || 500, { error: error.message || '技术专长保存失败。' });
+  }
+}
+
+function serveStatic(request, response, url) {
+  const requested = url.pathname === '/' ? '/index.html' : url.pathname;
+  let filePath;
+  try {
+    filePath = path.resolve(frontendRoot, `.${decodeURIComponent(requested)}`);
+  } catch {
+    response.writeHead(400);
+    return response.end('Bad request');
+  }
+  if (!filePath.startsWith(frontendRoot + path.sep)) {
+    response.writeHead(403);
+    return response.end('Forbidden');
+  }
+  fs.readFile(filePath, (error, content) => {
+    if (error) {
+      response.writeHead(404);
+      return response.end('Not found');
+    }
+    const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+    response.writeHead(200, {
+      'Content-Type': types[path.extname(filePath)] || 'application/octet-stream',
+      'Cache-Control': 'no-store'
+    });
+    response.end(content);
+  });
+}
+
+const server = http.createServer((request, response) => {
+  const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
+  if (request.method === 'GET' && url.pathname === '/admin') return app(request, response);
+  if (url.pathname.startsWith('/api/admin/')) return app(request, response);
+  const employeeHandled = handleEmployees(request, response, url);
+  if (employeeHandled !== false) return;
+  const skillsMatch = url.pathname.match(/^\/api\/v1\/employees\/(EMP\d+)\/skills$/i);
+  if (skillsMatch) return void handleSkills(request, response, skillsMatch[1].toUpperCase()).catch(() => sendJson(response, 500, { error: '技术专长读取失败。' }));
+  if (request.method === 'GET') return serveStatic(request, response, url);
+  response.writeHead(405, { Allow: 'GET, POST, PUT' });
+  response.end('Method not allowed');
+});
+
+initializeDatabase().then(() => {
+  server.listen(port, '127.0.0.1', () => {
+    console.log(`员工介绍服务已启动：http://127.0.0.1:${port}`);
+    console.log('PostgreSQL 数据库连接已建立。');
+  });
+}).catch((error) => {
+  console.error('PostgreSQL 初始化失败：', error.message);
+  process.exitCode = 1;
+  void database.end();
+});
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    server.close(() => {
+      void Promise.all([database.end(), skillDatabase.end()]).finally(() => process.exit(0));
+    });
+  });
+}
