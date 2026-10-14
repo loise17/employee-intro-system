@@ -192,6 +192,12 @@
       field.setAttribute('aria-label', placeholder);
       card.appendChild(field);
     });
+    const profileLink = document.createElement('a');
+    profileLink.className = 'profile-link';
+    profileLink.href = `#${draftId}-profile`;
+    profileLink.textContent = '查看详细资料 →';
+    profileLink.setAttribute('aria-label', '打开该同事的详细资料');
+    card.appendChild(profileLink);
     const groupSelect = document.createElement('select');
     groupSelect.className = 'person-group-select';
     groupSelect.dataset.groupSelect = '';
@@ -202,12 +208,6 @@
       <option value="hr">人事部</option>`;
     groupSelect.value = peopleGroups.has(values.group) ? values.group : 'dev1';
     card.appendChild(groupSelect);
-    const profileLink = document.createElement('a');
-    profileLink.className = 'profile-link';
-    profileLink.href = `#${draftId}-profile`;
-    profileLink.textContent = '查看详细资料 →';
-    profileLink.setAttribute('aria-label', '打开该同事的详细资料');
-    card.appendChild(profileLink);
     return card;
   }
 

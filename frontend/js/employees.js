@@ -4,8 +4,8 @@
   const portraitGradients = { dev1: 'linear-gradient(135deg,#5365dd,#202c53)', dev2: 'linear-gradient(135deg,#36c7b4,#3168db)', hr: 'linear-gradient(135deg,#ffb33f,#e94d82)', sd3: 'linear-gradient(135deg,#8f5bd6,#3b2a78)' };
   const isJa = () => document.documentElement.lang.startsWith('ja');
   const uiText = {
-    zh: { department: '部门 / 职能', name: '姓名', title: '职位', bio: '个人简介', link: '查看详细资料 →', group: '所属分组', close: '关闭', noPhoto: '暂无照片', empty: '目前没有员工', newEmployee: '新员工', eyebrow: 'MY EXPERTISE', skillTitle: '我的专长', skillIntro: (n) => `为 ${n} 选择擅长或常用的技术，保存后会同步到员工数据库。`, skillSearchPh: '搜索技术，例如 Java、React…', skillSearch: '搜索技术', skillOptions: '技术选项', skillNoMatch: '没有匹配的技术，可以在下面添加。', skillCustomPh: '添加其他技术，例如 Rust', skillCustom: '添加其他技术', skillAdd: '＋ 添加技术', skillLoading: '正在读取专长…', skillClear: '清空', skillSave: '保存专长', skillCount: (c) => `已选择 ${c} 项专长`, skillNone: '尚未选择专长', skillLoadFail: (m) => `读取失败：${m}`, skillAdded: (k) => `已添加 ${k}，点击“保存专长”完成保存`, skillCleared: '已清空选择，点击“保存专长”完成保存', skillSaving: '正在保存…', skillSaved: (c) => `已保存 ${c} 项专长`, saveFail: (m) => `保存失败：${m}`, createDone: '员工记录已创建。点击卡片文字即可编辑，修改会保存到数据库。', createFail: (m) => `创建失败：${m}`, loaded: (c) => `已从数据库读取 ${c} 位员工`, loadFail: (m) => `员工资料读取失败：${m}。请启动后端服务。`, reqFail: '请求失败' },
-    ja: { department: '部署 / 役割', name: '氏名', title: '役職', bio: '自己紹介', link: 'プロフィールを見る →', group: '所属グループ', close: '閉じる', noPhoto: '写真なし', empty: '所属メンバーなし', newEmployee: '新メンバー', eyebrow: 'MY EXPERTISE', skillTitle: '得意分野', skillIntro: (n) => `${n} さんの得意な技術や普段よく使う技術を選択してください。保存するとデータベースに反映されます。`, skillSearchPh: '技術を検索（例：Java、React）…', skillSearch: '技術を検索', skillOptions: '技術の選択肢', skillNoMatch: '一致する技術がありません。下から追加できます。', skillCustomPh: 'その他の技術を追加（例：Rust）', skillCustom: 'その他の技術を追加', skillAdd: '＋ 技術を追加', skillLoading: '得意分野を読み込み中…', skillClear: 'クリア', skillSave: '得意分野を保存', skillCount: (c) => `${c} 件の得意分野を選択中`, skillNone: '得意分野は未選択です', skillLoadFail: (m) => `読み込みに失敗しました：${m}`, skillAdded: (k) => `${k} を追加しました。「得意分野を保存」を押して保存してください`, skillCleared: '選択をクリアしました。「得意分野を保存」を押して保存してください', skillSaving: '保存中…', skillSaved: (c) => `${c} 件の得意分野を保存しました`, saveFail: (m) => `保存に失敗しました：${m}`, createDone: 'メンバーを作成しました。カードの文字をクリックして編集でき、変更はデータベースに保存されます。', createFail: (m) => `作成に失敗しました：${m}`, loaded: (c) => `データベースから ${c} 名のメンバーを読み込みました`, loadFail: (m) => `メンバー情報の読み込みに失敗しました：${m}。バックエンドを起動してください。`, reqFail: 'リクエストに失敗しました' }
+    zh: { department: '部门 / 职能', name: '姓名', title: '职位', bio: '个人简介', link: '查看详细资料 →', group: '所属分组', close: '关闭', noPhoto: '暂无照片', empty: '目前没有员工', newEmployee: '新员工', eyebrow: 'MY EXPERTISE', skillTitle: '我的专长', editSkills: '修改专长', skillIntro: (n) => `为 ${n} 选择擅长或常用的技术，保存后会同步到员工数据库。`, skillSearchPh: '搜索技术，例如 Java、React…', skillSearch: '搜索技术', skillOptions: '技术选项', skillNoMatch: '没有匹配的技术，可以在下面添加。', skillCustomPh: '添加其他技术，例如 Rust', skillCustom: '添加其他技术', skillAdd: '＋ 添加技术', skillLoading: '正在读取专长…', skillClear: '清空', skillSave: '保存专长', skillCount: (c) => `已选择 ${c} 项专长`, skillNone: '尚未选择专长', skillLoadFail: (m) => `读取失败：${m}`, skillAdded: (k) => `已添加 ${k}，点击“保存专长”完成保存`, skillCleared: '已清空选择，点击“保存专长”完成保存', skillSaving: '正在保存…', skillSaved: (c) => `已保存 ${c} 项专长`, saveFail: (m) => `保存失败：${m}`, createDone: '员工记录已创建。点击卡片文字即可编辑，修改会保存到数据库。', createFail: (m) => `创建失败：${m}`, loaded: (c) => `已从数据库读取 ${c} 位员工`, loadFail: (m) => `员工资料读取失败：${m}。请启动后端服务。`, reqFail: '请求失败' },
+    ja: { department: '部署 / 役割', name: '氏名', title: '役職', bio: '自己紹介', link: 'プロフィールを見る →', group: '所属グループ', close: '閉じる', noPhoto: '写真なし', empty: '所属メンバーなし', newEmployee: '新メンバー', eyebrow: 'MY EXPERTISE', skillTitle: '得意分野', editSkills: '得意分野を編集', skillIntro: (n) => `${n} さんの得意な技術や普段よく使う技術を選択してください。保存するとデータベースに反映されます。`, skillSearchPh: '技術を検索（例：Java、React）…', skillSearch: '技術を検索', skillOptions: '技術の選択肢', skillNoMatch: '一致する技術がありません。下から追加できます。', skillCustomPh: 'その他の技術を追加（例：Rust）', skillCustom: 'その他の技術を追加', skillAdd: '＋ 技術を追加', skillLoading: '得意分野を読み込み中…', skillClear: 'クリア', skillSave: '得意分野を保存', skillCount: (c) => `${c} 件の得意分野を選択中`, skillNone: '得意分野は未選択です', skillLoadFail: (m) => `読み込みに失敗しました：${m}`, skillAdded: (k) => `${k} を追加しました。「得意分野を保存」を押して保存してください`, skillCleared: '選択をクリアしました。「得意分野を保存」を押して保存してください', skillSaving: '保存中…', skillSaved: (c) => `${c} 件の得意分野を保存しました`, saveFail: (m) => `保存に失敗しました：${m}`, createDone: 'メンバーを作成しました。カードの文字をクリックして編集でき、変更はデータベースに保存されます。', createFail: (m) => `作成に失敗しました：${m}`, loaded: (c) => `データベースから ${c} 名のメンバーを読み込みました`, loadFail: (m) => `メンバー情報の読み込みに失敗しました：${m}。バックエンドを起動してください。`, reqFail: 'リクエストに失敗しました' }
   };
   const ui = () => uiText[isJa() ? 'ja' : 'zh'];
   const localName = (employee) => (isJa() ? employee.nameJa || employee.name : employee.name);
@@ -134,7 +134,7 @@
     section.className = 'profile-skills skill-selector';
     section.dataset.skillEmployeeId = employee.id;
     const t = ui();
-    section.innerHTML = `<header class="skill-selector-head"><div><small>${t.eyebrow}</small><h2>${t.skillTitle}</h2></div><p>${t.skillIntro(localName(employee))}</p></header><div class="skill-toolbar"><input class="skill-control" data-skill-search type="search" placeholder="${t.skillSearchPh}" autocomplete="off" aria-label="${t.skillSearch}"></div><div class="skill-options" data-skill-options aria-label="${t.skillOptions}"></div><p class="skill-empty" data-skill-empty hidden>${t.skillNoMatch}</p><form class="skill-custom" data-skill-form><input class="skill-control" data-skill-custom-input maxlength="30" placeholder="${t.skillCustomPh}" aria-label="${t.skillCustom}"><button class="skill-button" type="submit">${t.skillAdd}</button></form><footer class="skill-footer"><p class="skill-status" data-skill-status aria-live="polite">${t.skillLoading}</p><div class="skill-actions"><button class="skill-button" data-skill-clear type="button">${t.skillClear}</button><button class="skill-button primary" data-skill-save type="button">${t.skillSave}</button></div></footer>`;
+    section.innerHTML = `<header class="skill-selector-head"><div><small>${t.eyebrow}</small><h2>${t.skillTitle}</h2></div><p>${t.skillIntro(localName(employee))}</p></header><div class="skill-saved-list" data-skill-saved-list aria-live="polite"></div><button class="skill-button" data-skill-edit type="button" hidden>${t.editSkills}</button><div class="skill-editor" data-skill-editor><div class="skill-toolbar"><input class="skill-control" data-skill-search type="search" placeholder="${t.skillSearchPh}" autocomplete="off" aria-label="${t.skillSearch}"></div><div class="skill-options" data-skill-options aria-label="${t.skillOptions}"></div><p class="skill-empty" data-skill-empty hidden>${t.skillNoMatch}</p><form class="skill-custom" data-skill-form><input class="skill-control" data-skill-custom-input maxlength="30" placeholder="${t.skillCustomPh}" aria-label="${t.skillCustom}"><button class="skill-button" type="submit">${t.skillAdd}</button></form><footer class="skill-footer"><p class="skill-status" data-skill-status aria-live="polite">${t.skillLoading}</p><div class="skill-actions"><button class="skill-button" data-skill-clear type="button">${t.skillClear}</button><button class="skill-button primary" data-skill-save type="button">${t.skillSave}</button></div></footer></div>`;
     renderSkillEditor(section);
     loadSkillRecord(employee.id, section);
     return section;
@@ -147,6 +147,18 @@
     const options = section.querySelector('[data-skill-options]');
     const keyword = search.value.trim().toLocaleLowerCase();
     const available = [...new Set([...baseSkills, ...saved])];
+    const editing = section.dataset.editingSkills === 'true' || saved.length === 0;
+    const savedList = section.querySelector('[data-skill-saved-list]');
+    savedList.replaceChildren();
+    saved.forEach((skill) => {
+      const tag = document.createElement('span');
+      tag.className = 'profile-skill-tag';
+      tag.textContent = skill;
+      savedList.appendChild(tag);
+    });
+    savedList.hidden = editing;
+    section.querySelector('[data-skill-edit]').hidden = editing;
+    section.querySelector('[data-skill-editor]').hidden = !editing;
     options.replaceChildren();
     available.filter((skill) => skill.toLocaleLowerCase().includes(keyword)).forEach((skill) => {
       const label = document.createElement('label');
@@ -267,9 +279,14 @@
   profiles.addEventListener('click', async (event) => {
     const section = event.target.closest('[data-skill-employee-id]');
     if (!section) return;
+    if (event.target.closest('[data-skill-edit]')) {
+      section.dataset.editingSkills = 'true';
+      renderSkillEditor(section);
+      return;
+    }
     if (event.target.closest('[data-skill-clear]')) {
-      section.querySelectorAll('[data-skill-option]').forEach((input) => { input.checked = false; });
-      section.querySelector('[data-skill-status]').textContent = ui().skillCleared;
+      skillRecords.set(section.dataset.skillEmployeeId, []);
+      renderSkillEditor(section, ui().skillCleared);
       return;
     }
     if (!event.target.closest('[data-skill-save]')) return;
@@ -289,6 +306,7 @@
         body: JSON.stringify({ skills: [...new Set([...selected, ...hidden])] })
       });
       skillRecords.set(employeeId, data.skills);
+      section.dataset.editingSkills = 'false';
       renderSkillEditor(section, ui().skillSaved(data.skills.length));
     } catch (error) {
       section.querySelector('[data-skill-status]').textContent = ui().saveFail(error.message);

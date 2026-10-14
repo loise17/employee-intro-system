@@ -1,240 +1,147 @@
 /**
- * 员工技能表格导入处理模块
- * 处理日本员工技能评价表的Excel导入
+ * 技能自己評価シート（Excel）解析モジュール
+ * 列: A=カテゴリ  B=分類  C=名称  D列以降=各社員（名前行の1つ下の行＝更新日）
+ * 記号: ☆=得意  ○=一人でできる  △=助けがあればできる  ↑=未経験だがやってみたい  空欄=未経験
  */
 
-const XLSX = require('xlsx');
-
-// 技能熟练度等级映射
-const PROFICIENCY_LEVELS = {
-  '☆': { level: 3, label: '得意', description: '能教别人' },
+const LEVELS = {
+  '☆': { level: 3, label: '得意', description: '得意（能带领、能教别人）' },
   '○': { level: 2, label: '可以', description: '一个人能做' },
-  '△': { level: 1, label: '有帮助', description: '有帮助能做' },
-  '': { level: 0, label: '未经验', description: '无法做' }
+  '△': { level: 1, label: '需协助', description: '有帮助才能做' },
+  '↑': { level: 0, label: '想学', description: '未经验但想尝试' }
 };
 
-/**
- * 解析Excel技能表格
- * @param {Buffer} fileBuffer - Excel文件的Buffer
- * @returns {Object} 解析后的员工技能数据
- */
+// 同じ意味で入力されがちな別字形。必要なら文字を足す（例: '◎' を ☆ 扱いにするなど）
+const SYMBOL_VARIANTS = {
+  '☆': '☆★✩✪⭐',
+  '○': '○〇◯⭕',
+  '△': '△▲▵',
+  '↑': '↑⇧⬆'
+};
+
+function normalizeText(value) {
+  return String(value ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
+}
+
+/** 記号セルを正規化。 known=false は「認識できない文字」 */
+function normalizeMark(value) {
+  const text = String(value ?? '')
+    .normalize('NFKC')
+    .replace(/[\s\u200b-\u200d\ufeff\ufe0e\ufe0f]/g, '');
+  if (!text) return { symbol: '', known: true };
+  const first = [...text][0];
+  for (const [symbol, chars] of Object.entries(SYMBOL_VARIANTS)) {
+    if ([...chars].includes(first)) return { symbol, known: true };
+  }
+  return { symbol: text, known: false };
+}
+
+function toDate(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+  if (typeof value === 'number' && value > 20000 && value < 80000) {
+    return new Date(Math.round((value - 25569) * 86400000)).toISOString().slice(0, 10); // Excelシリアル値
+  }
+  const m = String(value ?? '').normalize('NFKC').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : null;
+}
+
 function parseSkillSheet(fileBuffer) {
+  const XLSX = require('xlsx');
+  let workbook;
   try {
-    // 读取Excel文件
-    const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
-    const sheetName = workbook.SheetNames[0];
-    const worksheet = workbook.Sheets[sheetName];
-
-    // 转换为JSON数据
-    const rawData = XLSX.utils.sheet_to_json(worksheet, {
-      header: 1,  // 返回数组格式
-      defval: ''
-    });
-
-    return extractEmployeeSkills(rawData);
+    workbook = XLSX.read(fileBuffer, { type: 'buffer' });
   } catch (error) {
     throw new Error(`Excel解析失败: ${error.message}`);
   }
+  // 技能表不一定是第一个工作表：取第一个 A 列出现「カテゴリ」的工作表
+  for (const sheetName of workbook.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: '', raw: true });
+    if (rows.some((row) => normalizeText(row?.[0]) === 'カテゴリ')) {
+      return { ...extractEmployeeSkills(rows), sheetName };
+    }
+  }
+  throw new Error('所有工作表里都找不到「カテゴリ」表头行，请确认使用的是技能自己评价表。');
 }
 
-/**
- * 从原始数据中提取员工技能信息
- * @param {Array<Array>} rawData - Excel原始数据
- * @returns {Object} 员工技能数据结构
- */
-function extractEmployeeSkills(rawData) {
-  const result = {
-    employees: {},
-    skills: [],
-    employeeSkills: []
-  };
+function extractEmployeeSkills(rows) {
+  // 表头行：A列が「カテゴリ」の行（日付の有無には頼らない）
+  const headerIndex = rows.findIndex((row) => normalizeText(row?.[0]) === 'カテゴリ');
+  if (headerIndex === -1) throw new Error('找不到表头行（A列应为「カテゴリ」），请确认使用的是技能自己评价表。');
 
-  // 找到列标题行（通常是第11行左右）
-  let headerRowIndex = -1;
-  let categoryColumnIndex = 0;
-  let classificationColumnIndex = 1;
-  let skillNameColumnIndex = 2;
+  const header = rows[headerIndex];
+  const dateRow = rows[headerIndex + 1] || [];
+  const warnings = [];
+  const employees = [];
+  const seen = new Set();
 
-  // 查找包含员工名字的行（作为列标题）
-  for (let i = 0; i < Math.min(rawData.length, 20); i++) {
-    const row = rawData[i];
-    // 查找第一个出现员工名字的行（通常列标题包含日期）
-    if (row && row.length > 3 && row[3] && typeof row[3] === 'string' &&
-        (row[3].includes('年') || row[3].includes('日'))) {
-      headerRowIndex = i;
-      break;
+  for (let col = 3; col < header.length; col++) {
+    const name = normalizeText(header[col]);
+    if (!name) continue;
+    if (seen.has(name)) {
+      warnings.push({ type: 'duplicate_employee', message: `员工「${name}」在表头出现多次，只采用第一列。` });
+      continue;
     }
+    seen.add(name);
+    employees.push({ name, col, updatedOn: toDate(dateRow[col]) });
   }
+  if (!employees.length) throw new Error('表头行里没有找到员工姓名（应从D列开始）。');
 
-  if (headerRowIndex === -1) {
-    // 备选方案：查找"カテゴリ"行
-    for (let i = 0; i < rawData.length; i++) {
-      if (rawData[i] && rawData[i][0] === 'カテゴリ') {
-        headerRowIndex = i;
-        break;
+  const skills = new Map();
+  const records = new Map();
+  const unknownCells = [];
+  let band = '';
+
+  for (let r = headerIndex + 1; r < rows.length; r++) {
+    const row = rows[r] || [];
+    const skillName = String(row[2] ?? '').replace(/\s+/g, ' ').trim();
+    const categoryCell = String(row[0] ?? '').replace(/\s+/g, ' ').trim();
+    if (!skillName) { // 区切り行（例:「通信技術」の帯）や更新日の行
+      if (categoryCell) band = categoryCell;
+      continue;
+    }
+    const category = categoryCell || band || '其他';
+    const key = `${normalizeText(category)}|${normalizeText(skillName)}`;
+    if (skills.has(key)) {
+      warnings.push({ type: 'duplicate_skill', message: `第${r + 1}行「${skillName}」与前面的行重复，后面的内容会覆盖前面的。` });
+    } else {
+      skills.set(key, { key, category, classification: String(row[1] ?? '').trim(), name: skillName, sortOrder: skills.size });
+    }
+
+    for (const emp of employees) {
+      const raw = row[emp.col];
+      const { symbol, known } = normalizeMark(raw);
+      if (!known) {
+        unknownCells.push({
+          row: r + 1, col: emp.col + 1, employee: emp.name, skill: skillName, value: String(raw),
+          codes: [...String(raw)].map((ch) => 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0'))
+        });
+        continue;
       }
-    }
-  }
-
-  if (headerRowIndex === -1) {
-    throw new Error('无法找到表格标题行，请确保表格格式正确');
-  }
-
-  // 获取员工列（从D列开始）
-  const employeeNames = [];
-  const headerRow = rawData[headerRowIndex];
-  for (let colIndex = 3; colIndex < headerRow.length; colIndex++) {
-    const name = headerRow[colIndex];
-    if (name && typeof name === 'string' && name.trim()) {
-      employeeNames.push({
-        index: colIndex,
-        name: name.trim()
+      if (symbol === '') continue; // 空欄＝未経験は保存しない
+      const def = LEVELS[symbol];
+      records.set(`${emp.name}\u0000${key}`, {
+        employeeName: emp.name, skillKey: key, level: def.level, symbol, description: def.description
       });
     }
   }
 
-  // 解析技能行（从标题行下一行开始）
-  for (let rowIndex = headerRowIndex + 1; rowIndex < rawData.length; rowIndex++) {
-    const row = rawData[rowIndex];
-    if (!row || !row[skillNameColumnIndex]) {
-      continue; // 跳过空行
-    }
-
-    const category = row[categoryColumnIndex] || '其他';
-    const classification = row[classificationColumnIndex] || '';
-    const skillName = row[skillNameColumnIndex];
-
-    // 创建技能记录
-    const skill = {
-      id: `${category}_${skillName}`.replace(/\s+/g, '_'),
-      category: category,
-      classification: classification,
-      name: skillName
-    };
-
-    result.skills.push(skill);
-
-    // 解析每个员工的该技能评级
-    for (const employee of employeeNames) {
-      const proficiencySymbol = row[employee.index] || '';
-      const proficiencyData = PROFICIENCY_LEVELS[proficiencySymbol] || PROFICIENCY_LEVELS[''];
-
-      // 只记录非零级别的数据（减少数据量）
-      if (proficiencyData.level > 0 || proficiencySymbol !== '') {
-        result.employeeSkills.push({
-          employeeName: employee.name,
-          skillId: skill.id,
-          skillName: skillName,
-          category: category,
-          symbol: proficiencySymbol,
-          level: proficiencyData.level,
-          label: proficiencyData.label,
-          description: proficiencyData.description
-        });
-      }
-
-      // 记录员工信息
-      if (!result.employees[employee.name]) {
-        result.employees[employee.name] = {
-          name: employee.name,
-          columnIndex: employee.index,
-          skills: []
-        };
-      }
-    }
-  }
-
-  return result;
+  return { headerRow: headerIndex + 1, employees, skills: [...skills.values()], records: [...records.values()], unknownCells, warnings };
 }
 
-/**
- * 生成数据库插入SQL
- * @param {Object} parsedData - 解析后的数据
- * @returns {Array<Object>} SQL对象数组
- */
-function generateDatabaseQueries(parsedData) {
-  const queries = [];
-
-  // 1. 插入或更新员工表
-  for (const [employeeName, employeeData] of Object.entries(parsedData.employees)) {
-    queries.push({
-      type: 'employee',
-      sql: `
-        INSERT INTO employees (name, created_at, updated_at)
-        VALUES ($1, NOW(), NOW())
-        ON CONFLICT (name) DO UPDATE SET updated_at = NOW()
-        RETURNING id, name
-      `,
-      values: [employeeName]
-    });
-  }
-
-  // 2. 插入或更新技能表
-  for (const skill of parsedData.skills) {
-    queries.push({
-      type: 'skill',
-      sql: `
-        INSERT INTO skills (category, classification, name, skill_key, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, NOW(), NOW())
-        ON CONFLICT (skill_key) DO UPDATE SET updated_at = NOW()
-        RETURNING id, skill_key
-      `,
-      values: [skill.category, skill.classification, skill.name, skill.id]
-    });
-  }
-
-  // 3. 插入员工技能关系表
-  for (const employeeSkill of parsedData.employeeSkills) {
-    queries.push({
-      type: 'employee_skill',
-      sql: `
-        INSERT INTO employee_skills (employee_id, skill_id, proficiency_level, symbol, description)
-        VALUES (
-          (SELECT id FROM employees WHERE name = $1),
-          (SELECT id FROM skills WHERE skill_key = $2),
-          $3, $4, $5
-        )
-        ON CONFLICT (employee_id, skill_id) DO UPDATE SET
-          proficiency_level = EXCLUDED.proficiency_level,
-          symbol = EXCLUDED.symbol,
-          description = EXCLUDED.description,
-          updated_at = NOW()
-      `,
-      values: [
-        employeeSkill.employeeName,
-        employeeSkill.skillId,
-        employeeSkill.level,
-        employeeSkill.symbol,
-        employeeSkill.description
-      ]
-    });
-  }
-
-  return queries;
-}
-
-/**
- * 生成导入结果汇总
- * @param {Object} parsedData - 解析后的数据
- * @returns {Object} 汇总信息
- */
-function generateImportSummary(parsedData) {
+function generateImportSummary(parsed) {
+  const count = (fn) => parsed.records.filter(fn).length;
   return {
-    employees: Object.keys(parsedData.employees).length,
-    skills: parsedData.skills.length,
-    employeeSkills: parsedData.employeeSkills.length,
-    proficiencyBreakdown: {
-      expert: parsedData.employeeSkills.filter(s => s.level === 3).length,
-      capable: parsedData.employeeSkills.filter(s => s.level === 2).length,
-      learning: parsedData.employeeSkills.filter(s => s.level === 1).length
-    }
+    employees: parsed.employees.length,
+    skills: parsed.skills.length,
+    records: parsed.records.length,
+    proficiency: {
+      expert: count((r) => r.level === 3),
+      capable: count((r) => r.level === 2),
+      support: count((r) => r.level === 1),
+      wish: count((r) => r.symbol === '↑')
+    },
+    unknownCount: parsed.unknownCells.length
   };
 }
 
-module.exports = {
-  parseSkillSheet,
-  extractEmployeeSkills,
-  generateDatabaseQueries,
-  generateImportSummary,
-  PROFICIENCY_LEVELS
-};
+module.exports = { parseSkillSheet, extractEmployeeSkills, generateImportSummary, normalizeMark, normalizeText, LEVELS };

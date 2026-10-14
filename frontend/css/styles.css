@@ -303,7 +303,8 @@ h1 span+span b {
 .group-add-person { width: 100%; margin-top: 18px; border-style: dashed; }
 
 .person {
-  display: block;
+  display: flex;
+  flex-direction: column;
   position: relative;
   overflow: hidden;
   min-height: 390px;
@@ -355,6 +356,7 @@ h1 span+span b {
 }
 
 .person p {
+  min-height: 5em;
   margin: 0;
   color: #adafbd;
   font-size: 13px;
@@ -363,7 +365,8 @@ h1 span+span b {
 
 .profile-link {
   display: inline-block;
-  margin-top: 18px;
+  margin-top: auto;
+  padding-top: 18px;
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -694,6 +697,10 @@ h1 span+span b {
 .profile-skills .skill-footer { margin-top: 18px; padding-top: 15px; }
 .profile-skills .skill-button { min-height: 40px; }
 .profile-skills .skill-status { min-height: 18px; }
+.skill-saved-list { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.skill-saved-list[hidden], [data-skill-edit][hidden], .skill-editor[hidden] { display: none; }
+.skill-saved-list .profile-skill-tag { display: inline-flex; align-items: center; min-height: 36px; padding: 0 13px; border: 1px solid #72e6ff70; border-radius: 999px; color: #dffaff; background: #72e6ff16; font-size: 13px; font-weight: 700; }
+[data-skill-edit] { margin-top: 4px; }
 
 @media (max-width: 680px) {
   .profile-detail { padding: 12px; }
