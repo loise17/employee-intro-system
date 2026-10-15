@@ -19,7 +19,7 @@ const skillDatabase = new Pool({
 });
 app.locals.dbPool = skillDatabase;
 app.use('/api/admin', skillRoutes);
-const port = Number(process.env.PORT || 3000);
+const port = Number(process.env.PORT || 3001);
 const databaseConfig = process.env.DATABASE_URL
   ? { connectionString: process.env.DATABASE_URL }
   : {
@@ -269,8 +269,8 @@ const server = http.createServer((request, response) => {
 });
 
 initializeDatabase().then(() => {
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`员工介绍服务已启动：http://127.0.0.1:${port}`);
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`员工介绍服务已启动：http://0.0.0.0:${port}`);
     console.log('PostgreSQL 数据库连接已建立。');
   });
 }).catch((error) => {
