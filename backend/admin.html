@@ -5,66 +5,155 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>管理员 - 员工介绍</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f5f5; }
-    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
-    header { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    h1 { margin-bottom: 10px; }
-    .info { color: #666; font-size: 14px; }
-    .card { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    .card h2 { margin-bottom: 15px; font-size: 18px; }
-    button { background: #2563eb; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; }
-    button:hover { background: #1d4ed8; }
-    input[type="file"] { margin-bottom: 10px; }
-    .message { padding: 12px; border-radius: 6px; margin-top: 10px; }
-    .success { background: #d1fae5; color: #065f46; }
-    .error { background: #fee2e2; color: #991b1b; }
-    .loading { color: #2563eb; }
+    :root { color-scheme: dark; --accent: #72e6ff; --muted: #aeb0bf; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; color: #fff; background: radial-gradient(circle at 85% 12%, #42255e55, transparent 32%), #07070b; font-family: Arial, "Microsoft YaHei", "Helvetica Neue", sans-serif; }
+    .container { width: min(100% - 48px, 1080px); margin: 0 auto; padding: 36px 0 72px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 72px; }
+    .brand { color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .16em; }
+    .back-link { color: #fff; font-size: 12px; text-decoration: none; border-bottom: 1px solid #ffffff80; padding-bottom: 5px; }
+    .topbar-actions { display: flex; align-items: center; gap: 18px; }
+    .locale-switch { display: flex; gap: 2px; padding: 3px; border: 1px solid #ffffff2f; border-radius: 999px; background: #05050966; }
+    .locale-button { min-height: 30px; padding: 0 11px; border: 0; border-radius: 999px; color: var(--muted); background: transparent; font-size: 10px; letter-spacing: .06em; }
+    .locale-button:hover { transform: none; }
+    .locale-button.active { color: #07070b; background: #fff; }
+    .page-heading { margin-bottom: 34px; }
+    .eyebrow { margin: 0 0 14px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .18em; }
+    h1 { margin: 0 0 14px; font-size: clamp(38px, 7vw, 68px); letter-spacing: -.045em; }
+    .info { max-width: 520px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .card { min-height: 220px; padding: 26px; border: 1px solid #ffffff1f; border-radius: 20px; background: linear-gradient(145deg, #171723, #0c0c13); box-shadow: 0 28px 80px #0003; }
+    .card h2 { margin: 0 0 12px; font-size: 20px; letter-spacing: -.02em; }
+    .card p { margin: 0 0 22px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    button { min-height: 44px; padding: 0 18px; border: 1px solid var(--accent); border-radius: 11px; color: #071013; background: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: filter .2s ease, transform .2s ease; }
+    button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    button:focus-visible, .back-link:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    input[type="file"] { display: block; width: 100%; margin: 0 0 14px; padding: 11px; border: 1px solid #ffffff25; border-radius: 11px; color: var(--muted); background: #22222d; font: inherit; font-size: 12px; }
+    .system-card { grid-column: 1 / -1; min-height: auto; }
+    #status { color: var(--accent); font-weight: 700; }
+    .message { margin-top: 16px; padding: 13px 15px; border: 1px solid #ffffff22; border-radius: 11px; font-size: 13px; line-height: 1.5; }
+    .success { color: #a9f5d0; background: #1c48344d; }
+    .error { color: #ffb4bd; background: #4b22294d; }
+    .loading { color: var(--accent); background: #173b464d; }
+    @media (max-width: 680px) { .container { width: min(100% - 32px, 520px); padding-top: 24px; } .topbar { margin-bottom: 54px; } .cards { grid-template-columns: 1fr; } .system-card { grid-column: auto; } .card { min-height: auto; padding: 22px; } }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>👨‍💼 管理员面板</h1>
-      <p class="info">导入员工资料</p>
+  <main class="container">
+    <nav class="topbar" aria-label="页面导航" data-i18n-aria="navLabel">
+      <span class="brand">EMPLOYEE DIRECTORY</span>
+      <div class="topbar-actions">
+        <div class="locale-switch" aria-label="语言切换">
+          <button class="locale-button" type="button" data-admin-locale="zh">中文</button>
+          <button class="locale-button" type="button" data-admin-locale="ja">日本語</button>
+        </div>
+        <a class="back-link" href="/" data-i18n="backHome">返回员工介绍 →</a>
+      </div>
+    </nav>
+    <header class="page-heading">
+      <p class="eyebrow">ADMINISTRATION / 2026</p>
+      <h1 data-i18n="pageTitle">管理员面板</h1>
+      <p class="info" data-i18n="pageIntro">下载技能自评表，填写各员工的技术掌握情况后上传导入。</p>
     </header>
 
-    <div class="card">
-      <h2>1️⃣ 下载员工资料模板</h2>
-      <p>点击下面的按钮下载Excel模板，然后填入员工信息</p>
-      <button onclick="downloadTemplate()">📥 下载模板</button>
-    </div>
+    <div class="cards">
+    <section class="card">
+      <h2 data-i18n="downloadTitle">下载技能自评模板</h2>
+      <p data-i18n="downloadHelp">下载 Excel 模板，替换员工姓名并填写技术名称和熟练度。</p>
+      <button onclick="downloadTemplate()" data-i18n="downloadButton">📥 下载模板</button>
+    </section>
 
-    <div class="card">
-      <h2>2️⃣ 上传员工资料</h2>
-      <p>选择你编辑好的Excel文件上传</p>
+    <section class="card">
+      <h2 data-i18n="uploadTitle">上传技能自评表</h2>
+      <p data-i18n="uploadHelp">选择填写完成的 .xlsx 文件导入技能数据。</p>
       <input type="file" id="excelFile" accept=".xlsx" />
-      <button onclick="uploadExcel()">📤 上传Excel</button>
+      <button onclick="uploadExcel()" data-i18n="uploadButton">📤 上传Excel</button>
       <div id="uploadMessage"></div>
-    </div>
+    </section>
 
-    <div class="card">
-      <h2>📊 系统信息</h2>
-      <p>服务状态: <span id="status">检查中...</span></p>
+    <section class="card system-card">
+      <h2 data-i18n="systemTitle">系统状态</h2>
+      <p><span data-i18n="serviceStatus">服务状态：</span> <span id="status" data-state="checking">检查中...</span></p>
+    </section>
     </div>
-  </div>
+  </main>
 
   <script>
+    const localeKey = 'codeguard-page-locale';
+    const localeText = {
+      zh: {
+        navLabel: '页面导航', backHome: '返回员工介绍 →', pageTitle: '管理员面板',
+        pageIntro: '下载技能自评表，填写各员工的技术掌握情况后上传导入。',
+        downloadTitle: '下载技能自评模板', downloadHelp: '下载 Excel 模板，替换员工姓名并填写技术名称和熟练度。',
+        downloadButton: '📥 下载模板', uploadTitle: '上传技能自评表',
+        uploadHelp: '选择填写完成的 .xlsx 文件导入技能数据。', uploadButton: '📤 上传Excel',
+        systemTitle: '系统状态', serviceStatus: '服务状态：', checking: '检查中…', healthy: '✅ 正常',
+        unavailable: '❌ 无法连接', passwordPrompt: '请输入管理员密码：', passwordError: '密码错误或无权限',
+        downloadError: '下载失败：', chooseFile: '请选择文件', uploading: '⏳ 上传中…',
+        uploadSuccess: '✅ 导入成功', uploadError: '❌ ', uploadFailed: '❌ 上传失败：'
+      },
+      ja: {
+        navLabel: 'ページナビゲーション', backHome: 'スタッフ紹介へ戻る →', pageTitle: '管理者パネル',
+        pageIntro: 'スキル自己評価シートをダウンロードし、各メンバーのスキルを記入してアップロードしてください。',
+        downloadTitle: 'スキル自己評価テンプレートをダウンロード',
+        downloadHelp: 'Excelテンプレートをダウンロードし、メンバー名、技術名、習熟度を入力してください。',
+        downloadButton: '📥 テンプレートをダウンロード', uploadTitle: 'スキル自己評価シートをアップロード',
+        uploadHelp: '記入済みの .xlsx ファイルを選択してスキル情報を取り込みます。',
+        uploadButton: '📤 Excelをアップロード', systemTitle: 'システム状態', serviceStatus: 'サービス状態：',
+        checking: '確認中…', healthy: '✅ 正常', unavailable: '❌ 接続できません',
+        passwordPrompt: '管理者パスワードを入力してください：', passwordError: 'パスワードが違うか、権限がありません',
+        downloadError: 'ダウンロードに失敗しました：', chooseFile: 'ファイルを選択してください',
+        uploading: '⏳ アップロード中…', uploadSuccess: '✅ インポートしました',
+        uploadError: '❌ ', uploadFailed: '❌ アップロードに失敗しました：'
+      }
+    };
+    let currentLocale = 'zh';
+
+    function setLocale(locale) {
+      currentLocale = locale;
+      document.documentElement.lang = locale === 'ja' ? 'ja' : 'zh-CN';
+      localStorage.setItem(localeKey, locale);
+      document.querySelectorAll('[data-i18n]').forEach((element) => {
+        element.textContent = localeText[locale][element.dataset.i18n];
+      });
+      document.querySelectorAll('[data-i18n-aria]').forEach((element) => {
+        element.setAttribute('aria-label', localeText[locale][element.dataset.i18nAria]);
+      });
+      document.querySelectorAll('[data-admin-locale]').forEach((button) => {
+        const active = button.dataset.adminLocale === locale;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      document.title = locale === 'ja' ? '管理者 - スタッフ紹介' : '管理员 - 员工介绍';
+      const status = document.getElementById('status');
+      if (status.dataset.state) status.textContent = localeText[locale][status.dataset.state];
+    }
+
+    document.querySelectorAll('[data-admin-locale]').forEach((button) => {
+      button.addEventListener('click', () => setLocale(button.dataset.adminLocale));
+    });
+    setLocale(localStorage.getItem(localeKey) === 'ja' ? 'ja' : 'zh');
+
     // 检查服务健康状态
     async function checkHealth() {
       try {
         const res = await fetch('/api/health');
         const data = await res.json();
-        document.getElementById('status').textContent = data.ok ? '✅ 正常' : '❌ 异常';
+        const status = document.getElementById('status');
+        status.dataset.state = data.ok ? 'healthy' : 'unavailable';
+        status.textContent = localeText[currentLocale][status.dataset.state];
       } catch (error) {
-        document.getElementById('status').textContent = '❌ 无法连接';
+        const status = document.getElementById('status');
+        status.dataset.state = 'unavailable';
+        status.textContent = localeText[currentLocale].unavailable;
       }
     }
 
     // 下载模板
     async function downloadTemplate() {
       try {
-        const password = prompt('请输入管理员密码:');
+        const password = prompt(localeText[currentLocale].passwordPrompt);
+        if (password === null) return;
         const res = await fetch('/api/admin/template', {
           headers: {
             'Authorization': 'Basic ' + btoa('admin:' + password)
@@ -75,13 +164,13 @@
           const url = window.URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = 'employee-profile-template.xlsx';
+          a.download = 'employee-skill-template.xlsx';
           a.click();
         } else {
-          alert('密码错误或无权限');
+          alert(localeText[currentLocale].passwordError);
         }
       } catch (error) {
-        alert('下载失败: ' + error.message);
+        alert(localeText[currentLocale].downloadError + error.message);
       }
     }
 
@@ -89,19 +178,24 @@
     async function uploadExcel() {
       const file = document.getElementById('excelFile').files[0];
       if (!file) {
-        alert('请选择文件');
+        alert(localeText[currentLocale].chooseFile);
         return;
       }
 
-      const password = prompt('请输入管理员密码:');
+      const password = prompt(localeText[currentLocale].passwordPrompt);
+      if (password === null) return;
       const formData = new FormData();
       formData.append('workbook', file);
 
       const msgDiv = document.getElementById('uploadMessage');
-      msgDiv.innerHTML = '<div class="message loading">⏳ 上传中...</div>';
+      msgDiv.textContent = '';
+      const loadingMessage = document.createElement('div');
+      loadingMessage.className = 'message loading';
+      loadingMessage.textContent = localeText[currentLocale].uploading;
+      msgDiv.appendChild(loadingMessage);
 
       try {
-        const res = await fetch('/api/admin/import', {
+        const res = await fetch('/api/admin/skills/import', {
           method: 'POST',
           headers: {
             'Authorization': 'Basic ' + btoa('admin:' + password)
@@ -111,13 +205,22 @@
 
         const data = await res.json();
         if (res.ok) {
-          msgDiv.innerHTML = `<div class="message success">✅ ${data.message}</div>`;
+          const result = document.createElement('div');
+          result.className = 'message success';
+          result.textContent = localeText[currentLocale].uploadSuccess;
+          msgDiv.replaceChildren(result);
           document.getElementById('excelFile').value = '';
         } else {
-          msgDiv.innerHTML = `<div class="message error">❌ ${data.error}</div>`;
+          const result = document.createElement('div');
+          result.className = 'message error';
+          result.textContent = `${localeText[currentLocale].uploadError}${data.error || ''}`;
+          msgDiv.replaceChildren(result);
         }
       } catch (error) {
-        msgDiv.innerHTML = `<div class="message error">❌ 上传失败: ${error.message}</div>`;
+        const result = document.createElement('div');
+        result.className = 'message error';
+        result.textContent = localeText[currentLocale].uploadFailed + error.message;
+        msgDiv.replaceChildren(result);
       }
     }
 

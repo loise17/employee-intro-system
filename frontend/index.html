@@ -69,6 +69,24 @@
       </section>
     </div>
     <div id="employee-profiles"></div>
+    <!-- AI聊天框 -->
+    <section class="employee-chat" aria-labelledby="employee-chat-title">
+      <header class="employee-chat-heading">
+        <div>
+          <p>ASK ABOUT OUR TEAM</p>
+          <h2 id="employee-chat-title">🤖 AI员工助手</h2>
+        </div>
+        <span>AI CHAT</span>
+      </header>
+      <div class="chatbox" id="chatbox" role="log" aria-live="polite" aria-label="对话消息">
+        <div id="messages"></div>
+      </div>
+      <form class="chat-form" id="chatForm">
+        <input type="text" id="userInput" placeholder="问关于员工的问题…（例：谁会 Java？）" autocomplete="off" aria-label="输入关于员工的问题">
+        <button type="submit" id="sendMessageButton">发送</button>
+      </form>
+      <p class="chat-hint" id="chatStatus" aria-live="polite">可以询问团队成员、职位或技术专长。</p>
+    </section>
     <footer class="page-footer">
       <a class="back-to-top" href="#start" aria-label="返回网站最上方">
         <i aria-hidden="true">↑</i>
@@ -81,6 +99,57 @@
   <script src="js/search.js"></script>
   <script src="js/skills-legacy.js"></script>
   <script src="js/hero-and-drafts.js"></script>
+  <script>
+    (() => {
+      const form = document.querySelector('#chatForm');
+      const input = document.querySelector('#userInput');
+      const messages = document.querySelector('#messages');
+      const chatbox = document.querySelector('#chatbox');
+      const button = document.querySelector('#sendMessageButton');
+      const status = document.querySelector('#chatStatus');
+
+      function addMessage(label, text, role) {
+        const row = document.createElement('p');
+        row.className = `chat-message ${role}`;
+        const speaker = document.createElement('strong');
+        speaker.textContent = `${label}：`;
+        const content = document.createElement('span');
+        content.textContent = text;
+        row.append(speaker, content);
+        messages.appendChild(row);
+        chatbox.scrollTop = chatbox.scrollHeight;
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const message = input.value.trim();
+        if (!message || button.disabled) return;
+
+        addMessage('你', message, 'user-message');
+        input.value = '';
+        button.disabled = true;
+        status.textContent = '正在整理员工资料…';
+        try {
+          const response = await fetch('/api/ai/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || '暂时无法回答，请稍后再试。');
+          if (typeof data.reply !== 'string') throw new Error('服务返回了无效的回答。');
+          addMessage('AI', data.reply, 'assistant-message');
+          status.textContent = '还想了解团队的什么信息？';
+        } catch (error) {
+          addMessage('提示', error.message || '连接失败，请稍后再试。', 'assistant-message');
+          status.textContent = '暂时无法连接员工问答服务。';
+        } finally {
+          button.disabled = false;
+          input.focus();
+        }
+      });
+    })();
+  </script>
 </body>
 
 </html>

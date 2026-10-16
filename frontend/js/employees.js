@@ -94,6 +94,8 @@
     popup.innerHTML = '<a class="profile-close" href="#team" aria-label="' + ui().close + '">×</a><header class="profile-title"><small>MEMBER PROFILE</small><h2></h2></header><div class="profile-grid"></div>';
     popup.querySelector('.profile-title h2').textContent = localName(employee);
     const grid = popup.querySelector('.profile-grid');
+    const identity = document.createElement('div');
+    identity.className = 'profile-identity';
     const photo = document.createElement('div');
     photo.className = `profile-photo${employee.photo ? '' : ' no-photo'}`;
     if (employee.photo) {
@@ -106,13 +108,33 @@
     }
     const photoName = document.createElement('div');
     photoName.className = 'photo-name';
+    const photoNameMain = document.createElement('div');
+    photoNameMain.className = 'photo-name-main';
     const name = document.createElement('b');
     name.textContent = localName(employee);
     const romanized = document.createElement('small');
     romanized.textContent = employee.englishRole || employee.id;
-    photoName.append(name, romanized);
+    photoNameMain.appendChild(name);
+    const genderField = document.createElement('div');
+    genderField.className = 'profile-gender-field';
+    const genderLabel = document.createElement('label');
+    genderLabel.textContent = '性别：';
+    const genderSelect = document.createElement('select');
+    genderSelect.dataset.employeeGender = '';
+    genderSelect.setAttribute('aria-label', `${localName(employee)} 性别`);
+    for (const value of ['未知', '男', '女', '其他']) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value;
+      genderSelect.appendChild(option);
+    }
+    genderSelect.value = employee.gender || '未知';
+    genderField.append(genderLabel, genderSelect);
+    photoNameMain.appendChild(genderField);
+    photoName.append(photoNameMain, romanized);
     photo.appendChild(photoName);
-    grid.appendChild(photo);
+    identity.appendChild(photo);
+    grid.appendChild(identity);
     const details = localDetails(employee);
     detailLabels().forEach((label, index) => {
       const item = document.createElement('article');
@@ -219,6 +241,7 @@
     const payload = {
       name: employee.name,
       title: employee.title,
+      gender: profile.querySelector('[data-employee-gender]').value,
       department: groupNames[group],
       group,
       englishRole: text('englishRole'),
@@ -325,7 +348,9 @@
   });
   document.querySelector('.team').addEventListener('change', (event) => {
     const card = event.target.closest('[data-employee-id]');
-    if (card && event.target.matches('[data-employee-group]')) saveEmployee(card.dataset.employeeId);
+    const profile = event.target.closest('[data-profile-id]');
+    const id = card?.dataset.employeeId || profile?.dataset.profileId;
+    if (id && event.target.matches('[data-employee-group], [data-employee-gender]')) saveEmployee(id);
   });
   document.querySelectorAll('[data-add-group]').forEach((button) => {
     button.addEventListener('click', async () => {

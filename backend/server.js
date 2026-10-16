@@ -3,12 +3,46 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Pool } = require('pg');
 const express = require('express');
+const XLSX = require('xlsx');
 const skillRoutes = require('./routes/skillRoutes');
+const aiChatRoutes = require('./routes/aiChat');
 
 const root = __dirname;
 const frontendRoot = path.resolve(__dirname, '..', 'frontend');
 const app = express();
+app.use(express.json({ limit: '16kb' }));
 app.get('/admin', (_req, res) => res.sendFile(path.join(root, 'admin.html')));
+app.get('/api/admin/template', (req, res) => {
+  const authorization = req.get('authorization') || '';
+  const encoded = authorization.match(/^Basic\s+(.+)$/i)?.[1];
+  let credentials = '';
+  try { credentials = encoded ? Buffer.from(encoded, 'base64').toString('utf8') : ''; } catch {}
+  const separator = credentials.indexOf(':');
+  const username = separator < 0 ? '' : credentials.slice(0, separator);
+  const password = separator < 0 ? '' : credentials.slice(separator + 1);
+  if (username !== 'admin' || !process.env.ADMIN_PASSWORD || password !== process.env.ADMIN_PASSWORD) {
+    res.set('WWW-Authenticate', 'Basic realm="Employee Admin"');
+    return res.status(401).json({ error: '管理员密码错误或未配置。' });
+  }
+
+  const rows = [
+    ['员工技能自评表（请替换示例员工姓名，并填写技能与熟练度）'],
+    ['熟练度填写：☆ 得意，○ 可以独立完成，△ 需要协助，↑ 想学习；空白表示未经验。'],
+    [],
+    ['カテゴリ', '分類', '技術名', '请替换为员工姓名'],
+    ['', '', '', ''],
+    ['', '', '', ''],
+    ['', '', '', '']
+  ];
+  const sheet = XLSX.utils.aoa_to_sheet(rows);
+  sheet['!cols'] = [{ wch: 20 }, { wch: 20 }, { wch: 28 }, { wch: 24 }];
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, '技能自评');
+  const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+  res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.set('Content-Disposition', 'attachment; filename="employee-skill-template.xlsx"');
+  res.send(buffer);
+});
 // 技能数据使用独立的 skill_db，避免与员工介绍库的 employees 表冲突。
 const skillDatabase = new Pool({
   host: process.env.DB_HOST,
@@ -19,6 +53,7 @@ const skillDatabase = new Pool({
 });
 app.locals.dbPool = skillDatabase;
 app.use('/api/admin', skillRoutes);
+app.use('/api/ai', aiChatRoutes);
 const port = Number(process.env.PORT || 3001);
 const databaseConfig = process.env.DATABASE_URL
   ? { connectionString: process.env.DATABASE_URL }
@@ -33,6 +68,8 @@ if (!databaseConfig.connectionString && (!databaseConfig.host || !databaseConfig
   throw new Error('请在 .env 中配置 DATABASE_URL，或配置 DB_HOST、DB_PORT、DB_USER、DB_PASSWORD 和 DB_NAME。');
 }
 const database = new Pool(databaseConfig);
+app.locals.employeeDbPool = database;
+app.locals.introPool = database;
 
 async function initializeDatabase() {
   await database.query(`
@@ -40,6 +77,7 @@ async function initializeDatabase() {
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     title TEXT NOT NULL DEFAULT '',
+    gender TEXT NOT NULL DEFAULT '未知',
     department TEXT NOT NULL DEFAULT '',
     group_key TEXT NOT NULL DEFAULT 'dev1',
     english_role TEXT NOT NULL DEFAULT '',
@@ -55,6 +93,7 @@ async function initializeDatabase() {
     updated_at TEXT NOT NULL
   );
   `);
+  await database.query("ALTER TABLE employees ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT '未知'");
   await database.query("UPDATE employees SET photo = 'images/' || photo WHERE photo <> '' AND photo NOT LIKE '%/%' AND photo NOT LIKE '%:%'");
 
   const { rows: [{ count }] } = await database.query('SELECT COUNT(*)::integer AS count FROM employees');
@@ -84,6 +123,7 @@ async function initializeDatabase() {
 }
 
 const groups = new Set(['dev1', 'dev2', 'hr', 'sd3']);
+const genders = new Set(['未知', '男', '女', '其他']);
 const selectEmployees = `
   SELECT * FROM employees
   ORDER BY
@@ -98,6 +138,7 @@ function employeeFromRow(row) {
     id: row.id,
     name: row.name,
     title: row.title,
+    gender: row.gender || '未知',
     department: row.department,
     group: row.group_key,
     englishRole: row.english_role,
@@ -143,6 +184,7 @@ function cleanText(value, field, maxLength, required = false) {
 function cleanEmployee(payload, current = {}) {
   const name = cleanText(payload.name ?? current.name ?? '', '姓名', 80, true);
   const title = cleanText(payload.title ?? current.title ?? '', '职位', 100);
+  const gender = cleanText(payload.gender ?? current.gender ?? '未知', '性别', 10);
   const department = cleanText(payload.department ?? current.department ?? '', '部门', 100);
   const group = cleanText(payload.group ?? current.group ?? 'dev1', '分组', 20);
   const englishRole = cleanText(payload.englishRole ?? current.englishRole ?? '', '英文职能', 100);
@@ -154,10 +196,11 @@ function cleanEmployee(payload, current = {}) {
   const details = payload.details ?? current.details ?? Array(8).fill('');
   const detailsJa = payload.detailsJa ?? current.detailsJa ?? Array(8).fill('');
   if (!groups.has(group)) throw Object.assign(new Error('分组必须是 dev1、dev2、hr 或 sd3。'), { status: 400 });
+  if (!genders.has(gender)) throw Object.assign(new Error('性别必须是未知、男、女或其他。'), { status: 400 });
   if ([details, detailsJa].some((list) => !Array.isArray(list) || list.length !== 8 || list.some((item) => typeof item !== 'string' || item.length > 1000))) {
     throw Object.assign(new Error('详细资料必须是 8 项、每项不超过 1000 个字符的文本数组。'), { status: 400 });
   }
-  return { name, title, department, group, englishRole, bio, photo, details, nameJa, titleJa, bioJa, detailsJa };
+  return { name, title, gender, department, group, englishRole, bio, photo, details, nameJa, titleJa, bioJa, detailsJa };
 }
 
 function handleEmployees(request, response, url) {
@@ -179,9 +222,9 @@ async function createEmployee(request, response) {
     const { rows: [{ next: nextNumber }] } = await database.query("SELECT COALESCE(MAX(SUBSTRING(id FROM 4)::integer), 0) + 1 AS next FROM employees WHERE id ~ '^EMP[0-9]+$'");
     const id = `EMP${String(nextNumber).padStart(3, '0')}`;
     const now = new Date().toISOString();
-    await database.query(`INSERT INTO employees (id, name, title, department, group_key, english_role, bio, photo, details, name_ja, title_ja, bio_ja, details_ja, created_at, updated_at)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12, $13::jsonb, $14, $15)`,
-    [id, employee.name, employee.title, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, now]);
+    await database.query(`INSERT INTO employees (id, name, title, gender, department, group_key, english_role, bio, photo, details, name_ja, title_ja, bio_ja, details_ja, created_at, updated_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14::jsonb, $15, $16)`,
+    [id, employee.name, employee.title, employee.gender, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, now]);
     const { rows: [created] } = await database.query(selectEmployee, [id]);
     sendJson(response, 201, employeeFromRow(created));
   } catch (error) {
@@ -196,9 +239,9 @@ async function updateEmployee(request, response, id) {
     const current = employeeFromRow(row);
     const employee = cleanEmployee(await readJson(request), current);
     const now = new Date().toISOString();
-    await database.query(`UPDATE employees SET name = $1, title = $2, department = $3, group_key = $4, english_role = $5, bio = $6, photo = $7,
-      details = $8::jsonb, name_ja = $9, title_ja = $10, bio_ja = $11, details_ja = $12::jsonb, updated_at = $13 WHERE id = $14`,
-    [employee.name, employee.title, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, id]);
+    await database.query(`UPDATE employees SET name = $1, title = $2, gender = $3, department = $4, group_key = $5, english_role = $6, bio = $7, photo = $8,
+      details = $9::jsonb, name_ja = $10, title_ja = $11, bio_ja = $12, details_ja = $13::jsonb, updated_at = $14 WHERE id = $15`,
+    [employee.name, employee.title, employee.gender, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, id]);
     const { rows: [updated] } = await database.query(selectEmployee, [id]);
     sendJson(response, 200, employeeFromRow(updated));
   } catch (error) {
@@ -259,6 +302,7 @@ const server = http.createServer((request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
   if (request.method === 'GET' && url.pathname === '/admin') return app(request, response);
   if (url.pathname.startsWith('/api/admin/')) return app(request, response);
+  if (url.pathname.startsWith('/api/ai/')) return app(request, response);
   const employeeHandled = handleEmployees(request, response, url);
   if (employeeHandled !== false) return;
   const skillsMatch = url.pathname.match(/^\/api\/v1\/employees\/(EMP\d+)\/skills$/i);
