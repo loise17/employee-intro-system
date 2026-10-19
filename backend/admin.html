@@ -28,7 +28,7 @@
     button { min-height: 44px; padding: 0 18px; border: 1px solid var(--accent); border-radius: 11px; color: #071013; background: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: filter .2s ease, transform .2s ease; }
     button:hover { filter: brightness(1.08); transform: translateY(-1px); }
     button:focus-visible, .back-link:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-    input[type="file"] { display: block; width: 100%; margin: 0 0 14px; padding: 11px; border: 1px solid #ffffff25; border-radius: 11px; color: var(--muted); background: #22222d; font: inherit; font-size: 12px; }
+    input[type="file"], input[type="password"] { display: block; width: 100%; margin: 0 0 14px; padding: 11px; border: 1px solid #ffffff25; border-radius: 11px; color: var(--muted); background: #22222d; font: inherit; font-size: 12px; }
     .system-card { grid-column: 1 / -1; min-height: auto; }
     #status { color: var(--accent); font-weight: 700; }
     .message { margin-top: 16px; padding: 13px 15px; border: 1px solid #ffffff22; border-radius: 11px; font-size: 13px; line-height: 1.5; }
@@ -71,6 +71,15 @@
       <div id="uploadMessage"></div>
     </section>
 
+    <section class="card">
+      <h2 data-i18n="profileUploadTitle">导入九宫格员工资料</h2>
+      <p data-i18n="profileUploadHelp">选择填写完成的九宫格自我介绍 .xlsx 文件，导入姓名、简介、兴趣和派遣现场。</p>
+      <input type="file" id="nineMasFile" accept=".xlsx" />
+      <input type="password" id="nineMasPassword" autocomplete="current-password" data-i18n-placeholder="passwordPlaceholder" aria-label="管理员密码" placeholder="管理员密码" />
+      <button type="button" id="nineMasUploadButton" data-i18n="profileUploadButton">📤 导入员工资料</button>
+      <div id="nineMasUploadMessage"></div>
+    </section>
+
     <section class="card system-card">
       <h2 data-i18n="systemTitle">系统状态</h2>
       <p><span data-i18n="serviceStatus">服务状态：</span> <span id="status" data-state="checking">检查中...</span></p>
@@ -87,6 +96,8 @@
         downloadTitle: '下载技能自评模板', downloadHelp: '下载 Excel 模板，替换员工姓名并填写技术名称和熟练度。',
         downloadButton: '📥 下载模板', uploadTitle: '上传技能自评表',
         uploadHelp: '选择填写完成的 .xlsx 文件导入技能数据。', uploadButton: '📤 上传Excel',
+        profileUploadTitle: '导入九宫格员工资料', profileUploadHelp: '选择填写完成的九宫格自我介绍 .xlsx 文件，导入姓名、简介、兴趣和派遣现场。',
+        profileUploadButton: '📤 导入员工资料', profileImportSuccess: '✅ 员工资料导入成功', passwordPlaceholder: '管理员密码',
         systemTitle: '系统状态', serviceStatus: '服务状态：', checking: '检查中…', healthy: '✅ 正常',
         unavailable: '❌ 无法连接', passwordPrompt: '请输入管理员密码：', passwordError: '密码错误或无权限',
         downloadError: '下载失败：', chooseFile: '请选择文件', uploading: '⏳ 上传中…',
@@ -100,6 +111,8 @@
         downloadButton: '📥 テンプレートをダウンロード', uploadTitle: 'スキル自己評価シートをアップロード',
         uploadHelp: '記入済みの .xlsx ファイルを選択してスキル情報を取り込みます。',
         uploadButton: '📤 Excelをアップロード', systemTitle: 'システム状態', serviceStatus: 'サービス状態：',
+        profileUploadTitle: '9マス社員プロフィールをインポート', profileUploadHelp: '記入済みの9マス自己紹介 .xlsx ファイルを選択し、氏名、紹介、趣味、派遣先を取り込みます。',
+        profileUploadButton: '📤 社員プロフィールをインポート', profileImportSuccess: '✅ 社員プロフィールをインポートしました', passwordPlaceholder: '管理者パスワード',
         checking: '確認中…', healthy: '✅ 正常', unavailable: '❌ 接続できません',
         passwordPrompt: '管理者パスワードを入力してください：', passwordError: 'パスワードが違うか、権限がありません',
         downloadError: 'ダウンロードに失敗しました：', chooseFile: 'ファイルを選択してください',
@@ -115,6 +128,9 @@
       localStorage.setItem(localeKey, locale);
       document.querySelectorAll('[data-i18n]').forEach((element) => {
         element.textContent = localeText[locale][element.dataset.i18n];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
+        element.placeholder = localeText[locale][element.dataset.i18nPlaceholder];
       });
       document.querySelectorAll('[data-i18n-aria]').forEach((element) => {
         element.setAttribute('aria-label', localeText[locale][element.dataset.i18nAria]);
@@ -223,6 +239,61 @@
         msgDiv.replaceChildren(result);
       }
     }
+
+    async function uploadNineMas() {
+      const msgDiv = document.getElementById('nineMasUploadMessage');
+      try {
+        const file = document.getElementById('nineMasFile').files[0];
+        const password = document.getElementById('nineMasPassword').value;
+        if (!file) {
+          const result = document.createElement('div');
+          result.className = 'message error';
+          result.textContent = localeText[currentLocale].chooseFile;
+          msgDiv.replaceChildren(result);
+          return;
+        }
+        if (!password) {
+          const result = document.createElement('div');
+          result.className = 'message error';
+          result.textContent = localeText[currentLocale].passwordPrompt;
+          msgDiv.replaceChildren(result);
+          return;
+        }
+
+        const loadingMessage = document.createElement('div');
+        loadingMessage.className = 'message loading';
+        loadingMessage.textContent = localeText[currentLocale].uploading;
+        msgDiv.replaceChildren(loadingMessage);
+
+        const formData = new FormData();
+        formData.append('workbook', file);
+        const res = await fetch('/api/admin/import-9mas', {
+          method: 'POST',
+          headers: { 'Authorization': 'Basic ' + btoa('admin:' + password) },
+          body: formData
+        });
+        const data = await res.json();
+        const result = document.createElement('div');
+        result.className = res.ok ? 'message success' : 'message error';
+        result.textContent = res.ok
+          ? `${localeText[currentLocale].profileImportSuccess}（${data.summary.inserted} 新增，${data.summary.updated} 更新）`
+          : `${localeText[currentLocale].uploadError}${data.error || ''}`;
+        msgDiv.replaceChildren(result);
+        if (res.ok) {
+          document.getElementById('nineMasFile').value = '';
+          document.getElementById('nineMasPassword').value = '';
+        }
+      } catch (error) {
+        const result = document.createElement('div');
+        result.className = 'message error';
+        result.textContent = localeText[currentLocale].uploadFailed + error.message;
+        msgDiv.replaceChildren(result);
+      }
+    }
+
+    document.getElementById('nineMasUploadButton').addEventListener('click', () => {
+      void uploadNineMas();
+    });
 
     // 页面加载时检查状态
     window.onload = checkHealth;

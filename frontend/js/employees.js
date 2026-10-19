@@ -4,14 +4,18 @@
   const portraitGradients = { dev1: 'linear-gradient(135deg,#5365dd,#202c53)', dev2: 'linear-gradient(135deg,#36c7b4,#3168db)', hr: 'linear-gradient(135deg,#ffb33f,#e94d82)', sd3: 'linear-gradient(135deg,#8f5bd6,#3b2a78)' };
   const isJa = () => document.documentElement.lang.startsWith('ja');
   const uiText = {
-    zh: { department: '部门 / 职能', name: '姓名', title: '职位', bio: '个人简介', link: '查看详细资料 →', group: '所属分组', close: '关闭', noPhoto: '暂无照片', empty: '目前没有员工', newEmployee: '新员工', eyebrow: 'MY EXPERTISE', skillTitle: '我的专长', editSkills: '修改专长', skillIntro: (n) => `为 ${n} 选择擅长或常用的技术，保存后会同步到员工数据库。`, skillSearchPh: '搜索技术，例如 Java、React…', skillSearch: '搜索技术', skillOptions: '技术选项', skillNoMatch: '没有匹配的技术，可以在下面添加。', skillCustomPh: '添加其他技术，例如 Rust', skillCustom: '添加其他技术', skillAdd: '＋ 添加技术', skillLoading: '正在读取专长…', skillClear: '清空', skillSave: '保存专长', skillCount: (c) => `已选择 ${c} 项专长`, skillNone: '尚未选择专长', skillLoadFail: (m) => `读取失败：${m}`, skillAdded: (k) => `已添加 ${k}，点击“保存专长”完成保存`, skillCleared: '已清空选择，点击“保存专长”完成保存', skillSaving: '正在保存…', skillSaved: (c) => `已保存 ${c} 项专长`, saveFail: (m) => `保存失败：${m}`, createDone: '员工记录已创建。点击卡片文字即可编辑，修改会保存到数据库。', createFail: (m) => `创建失败：${m}`, loaded: (c) => `已从数据库读取 ${c} 位员工`, loadFail: (m) => `员工资料读取失败：${m}。请启动后端服务。`, reqFail: '请求失败' },
-    ja: { department: '部署 / 役割', name: '氏名', title: '役職', bio: '自己紹介', link: 'プロフィールを見る →', group: '所属グループ', close: '閉じる', noPhoto: '写真なし', empty: '所属メンバーなし', newEmployee: '新メンバー', eyebrow: 'MY EXPERTISE', skillTitle: '得意分野', editSkills: '得意分野を編集', skillIntro: (n) => `${n} さんの得意な技術や普段よく使う技術を選択してください。保存するとデータベースに反映されます。`, skillSearchPh: '技術を検索（例：Java、React）…', skillSearch: '技術を検索', skillOptions: '技術の選択肢', skillNoMatch: '一致する技術がありません。下から追加できます。', skillCustomPh: 'その他の技術を追加（例：Rust）', skillCustom: 'その他の技術を追加', skillAdd: '＋ 技術を追加', skillLoading: '得意分野を読み込み中…', skillClear: 'クリア', skillSave: '得意分野を保存', skillCount: (c) => `${c} 件の得意分野を選択中`, skillNone: '得意分野は未選択です', skillLoadFail: (m) => `読み込みに失敗しました：${m}`, skillAdded: (k) => `${k} を追加しました。「得意分野を保存」を押して保存してください`, skillCleared: '選択をクリアしました。「得意分野を保存」を押して保存してください', skillSaving: '保存中…', skillSaved: (c) => `${c} 件の得意分野を保存しました`, saveFail: (m) => `保存に失敗しました：${m}`, createDone: 'メンバーを作成しました。カードの文字をクリックして編集でき、変更はデータベースに保存されます。', createFail: (m) => `作成に失敗しました：${m}`, loaded: (c) => `データベースから ${c} 名のメンバーを読み込みました`, loadFail: (m) => `メンバー情報の読み込みに失敗しました：${m}。バックエンドを起動してください。`, reqFail: 'リクエストに失敗しました' }
+    zh: { department: '部门 / 职能', name: '姓名', title: '职位', bio: '个人简介', link: '查看详细资料 →', group: '所属分组', close: '关闭', noPhoto: '暂无照片', empty: '目前没有员工', newEmployee: '新员工', deleteEmployee: '删除员工', confirmDelete: (n) => `确定删除 ${n}？此操作不可撤销。`, confirmDeleteYes: '确认删除', confirmDeleteNo: '取消', deleted: (n) => `${n} 已删除`, deleteFail: (m) => `删除失败：${m}`, deleteSkillWarning: '员工已删除，但技能库清理失败。', eyebrow: 'MY EXPERTISE', skillTitle: '我的专长', editSkills: '修改专长', skillIntro: (n) => `为 ${n} 选择擅长或常用的技术，保存后会同步到员工数据库。`, skillSearchPh: '搜索技术，例如 Java、React…', skillSearch: '搜索技术', skillOptions: '技术选项', skillNoMatch: '没有匹配的技术，可以在下面添加。', skillCustomPh: '添加其他技术，例如 Rust', skillCustom: '添加其他技术', skillAdd: '＋ 添加技术', skillLoading: '正在读取专长…', skillClear: '清空', skillSave: '保存专长', skillCount: (c) => `已选择 ${c} 项专长`, skillNone: '尚未选择专长', skillLoadFail: (m) => `读取失败：${m}`, skillAdded: (k) => `已添加 ${k}，点击"保存专长"完成保存`, skillCleared: '已清空选择，点击"保存专长"完成保存', skillSaving: '正在保存…', skillSaved: (c) => `已保存 ${c} 项专长`, ratedSkills: '技能熟练度', skillLegend: '☆ 得意　○ 可独立完成　△ 需要协助　↑ 未经验但感兴趣　空白：未登记', ratedSkillsEmpty: '暂无已登记的技能等级', createDone: '员工记录已创建。点击卡片文字即可编辑，修改会保存到数据库。', createFail: (m) => `创建失败：${m}`, loaded: (c) => `已从数据库读取 ${c} 位员工`, loadFail: (m) => `员工资料读取失败：${m}。请启动后端服务。`, reqFail: '请求失败', saveFail: (m) => `保存に失敗しました：${m}` },
+    ja: { department: '部署 / 役割', name: '氏名', title: '役職', bio: '自己紹介', link: 'プロフィールを見る →', group: '所属グループ', close: '閉じる', noPhoto: '写真なし', empty: '所属メンバーなし', newEmployee: '新メンバー', deleteEmployee: 'メンバーを削除', confirmDelete: (n) => `${n} さんを削除しますか？この操作は取り消せません。`, confirmDeleteYes: '削除する', confirmDeleteNo: 'キャンセル', deleted: (n) => `${n} さんを削除しました`, deleteFail: (m) => `削除に失敗しました：${m}`, deleteSkillWarning: 'メンバーは削除されましたが、スキル情報を削除できませんでした。', eyebrow: 'MY EXPERTISE', skillTitle: '得意分野', editSkills: '得意分野を編集', skillIntro: (n) => `${n} さんの得意な技術や普段よく使う技術を選択してください。保存するとデータベースに反映されます。`, skillSearchPh: '技術を検索（例：Java、React）…', skillSearch: '技術を検索', skillOptions: '技術の選択肢', skillNoMatch: '一致する技術がありません。下から追加できます。', skillCustomPh: 'その他の技術を追加（例：Rust）', skillCustom: 'その他の技術を追加', skillAdd: '＋ 技術を追加', skillLoading: '得意分野を読み込み中…', skillClear: 'クリア', skillSave: '得意分野を保存', skillCount: (c) => `${c} 件の得意分野を選択中`, skillNone: '得意分野は未選択です', skillLoadFail: (m) => `読み込みに失敗しました：${m}`, skillAdded: (k) => `${k} を追加しました。「得意分野を保存」を押して保存してください`, skillCleared: '選択をクリアしました。「得意分野を保存」を押して保存してください', skillSaving: '保存中…', skillSaved: (c) => `${c} 件の得意分野を保存しました`, ratedSkills: 'スキルレベル', skillLegend: '☆ 得意　○ 一人で対応可能　△ 支援が必要　↑ 未経験だが興味あり　空欄：未登録', ratedSkillsEmpty: '登録されたスキルレベルはありません', saveFail: (m) => `保存に失敗しました：${m}`, createDone: 'メンバーを作成しました。カードの文字をクリックして編集でき、変更はデータベースに保存されます。', createFail: (m) => `作成に失敗しました：${m}`, loaded: (c) => `データベースから ${c} 名のメンバーを読み込みました`, loadFail: (m) => `メンバー情報の読み込みに失敗しました：${m}。バックエンドを起動してください。`, reqFail: 'リクエストに失敗しました' }
   };
   const ui = () => uiText[isJa() ? 'ja' : 'zh'];
   const localName = (employee) => (isJa() ? employee.nameJa || employee.name : employee.name);
   const localTitle = (employee) => (isJa() ? employee.titleJa : employee.title);
   const localBio = (employee) => (isJa() ? employee.bioJa : employee.bio);
-  const localDetails = (employee) => (isJa() ? employee.detailsJa : employee.details) || [];
+  const localDetails = (employee) => {
+    const details = [...((isJa() ? employee.detailsJa : employee.details) || [])];
+    if (!details[2] && Array.isArray(employee.interests)) details[2] = employee.interests.join('、');
+    return details;
+  };
   const groupContainers = new Map([...document.querySelectorAll('[data-group-people]')].map((container) => [container.dataset.groupPeople, container]));
   const profiles = document.querySelector('#employee-profiles');
   const status = document.querySelector('#employee-data-status');
@@ -22,6 +26,8 @@
   const detailRows = ['profile-row-1', 'profile-row-1', 'profile-row-2', 'profile-row-2', 'profile-row-3', 'profile-row-3', 'profile-row-4', 'profile-row-4'];
   let employees = [];
   const skillRecords = new Map();
+  const skillRatingRecords = new Map();
+  const ratedSkillRecords = new Map();
   let saveTimer;
 
   function profileId(id) { return `${id.toLowerCase()}-profile`; }
@@ -106,6 +112,20 @@
     } else {
       photo.innerHTML = '<div class="empty-portrait" aria-label="' + ui().noPhoto + '"><span class="head"></span><span class="body"></span><em>NO PHOTO</em></div>';
     }
+    const currentSiteField = document.createElement('div');
+    currentSiteField.className = 'profile-current-site-field';
+    const currentSiteLabel = document.createElement('label');
+    currentSiteLabel.htmlFor = `current-site-${employee.id}`;
+    currentSiteLabel.textContent = isJa() ? '派遣先（現場）：' : '派遣先（现场）：';
+    const currentSiteInput = document.createElement('input');
+    currentSiteInput.type = 'text';
+    currentSiteInput.id = `current-site-${employee.id}`;
+    currentSiteInput.dataset.employeeCurrentSite = '';
+    currentSiteInput.value = employee.currentSite || '';
+    currentSiteInput.placeholder = isJa() ? '例：ABC プロジェクト、XYZ 会社' : '例：ABC 项目、XYZ 公司';
+    currentSiteInput.setAttribute('aria-label', `${localName(employee)} 派遣先（現場）`);
+    currentSiteField.append(currentSiteLabel, currentSiteInput);
+
     const photoName = document.createElement('div');
     photoName.className = 'photo-name';
     const photoNameMain = document.createElement('div');
@@ -122,7 +142,7 @@
     const genderSelect = document.createElement('select');
     genderSelect.dataset.employeeGender = '';
     genderSelect.setAttribute('aria-label', `${localName(employee)} 性别`);
-    for (const value of ['未知', '男', '女', '其他']) {
+    for (const value of ['未知', '男', '女']) {
       const option = document.createElement('option');
       option.value = value;
       option.textContent = value;
@@ -134,6 +154,7 @@
     photoName.append(photoNameMain, romanized);
     photo.appendChild(photoName);
     identity.appendChild(photo);
+    identity.appendChild(currentSiteField);
     grid.appendChild(identity);
     const details = localDetails(employee);
     detailLabels().forEach((label, index) => {
@@ -146,7 +167,34 @@
       item.append(number, title, editable('p', `detail-${index}`, details[index], label));
       grid.appendChild(item);
     });
+    popup.appendChild(makeRatedSkillSection(employee));
     popup.appendChild(makeSkillEditor(employee));
+    const deleteSection = document.createElement('div');
+    deleteSection.className = 'profile-delete';
+    const deleteButton = document.createElement('button');
+    deleteButton.className = 'profile-delete-button';
+    deleteButton.type = 'button';
+    deleteButton.dataset.deleteEmployee = '';
+    deleteButton.textContent = ui().deleteEmployee;
+    const confirmation = document.createElement('div');
+    confirmation.className = 'profile-delete-confirmation';
+    confirmation.dataset.deleteConfirmation = '';
+    confirmation.hidden = true;
+    const confirmationText = document.createElement('p');
+    confirmationText.textContent = ui().confirmDelete(localName(employee));
+    const confirmButton = document.createElement('button');
+    confirmButton.className = 'profile-delete-button';
+    confirmButton.type = 'button';
+    confirmButton.dataset.confirmDeleteEmployee = '';
+    confirmButton.textContent = ui().confirmDeleteYes;
+    const cancelButton = document.createElement('button');
+    cancelButton.className = 'profile-delete-cancel';
+    cancelButton.type = 'button';
+    cancelButton.dataset.cancelDeleteEmployee = '';
+    cancelButton.textContent = ui().confirmDeleteNo;
+    confirmation.append(confirmationText, confirmButton, cancelButton);
+    deleteSection.append(deleteButton, confirmation);
+    popup.appendChild(deleteSection);
     profile.appendChild(popup);
     return profile;
   }
@@ -155,59 +203,148 @@
     const section = document.createElement('section');
     section.className = 'profile-skills skill-selector';
     section.dataset.skillEmployeeId = employee.id;
-    const t = ui();
-    section.innerHTML = `<header class="skill-selector-head"><div><small>${t.eyebrow}</small><h2>${t.skillTitle}</h2></div><p>${t.skillIntro(localName(employee))}</p></header><div class="skill-saved-list" data-skill-saved-list aria-live="polite"></div><button class="skill-button" data-skill-edit type="button" hidden>${t.editSkills}</button><div class="skill-editor" data-skill-editor><div class="skill-toolbar"><input class="skill-control" data-skill-search type="search" placeholder="${t.skillSearchPh}" autocomplete="off" aria-label="${t.skillSearch}"></div><div class="skill-options" data-skill-options aria-label="${t.skillOptions}"></div><p class="skill-empty" data-skill-empty hidden>${t.skillNoMatch}</p><form class="skill-custom" data-skill-form><input class="skill-control" data-skill-custom-input maxlength="30" placeholder="${t.skillCustomPh}" aria-label="${t.skillCustom}"><button class="skill-button" type="submit">${t.skillAdd}</button></form><footer class="skill-footer"><p class="skill-status" data-skill-status aria-live="polite">${t.skillLoading}</p><div class="skill-actions"><button class="skill-button" data-skill-clear type="button">${t.skillClear}</button><button class="skill-button primary" data-skill-save type="button">${t.skillSave}</button></div></footer></div>`;
-    renderSkillEditor(section);
+    const japanese = isJa();
+    const rows = baseSkills.map((skill) => `
+      <label class="skill-row">
+        <span class="skill-name">${skill}</span>
+        <select data-skill-level="${skill}" class="skill-level-select" aria-label="${skill} ${japanese ? 'スキルレベル' : '熟练度'}">
+          <option value="">${japanese ? '未設定' : '未设置'}</option>
+          <option value="☆">☆ ${japanese ? '得意' : '得意'}</option>
+          <option value="○">○ ${japanese ? '一人で対応可能' : '可独立完成'}</option>
+          <option value="△">△ ${japanese ? '支援が必要' : '需要协助'}</option>
+          <option value="↑">↑ ${japanese ? '未経験・興味あり' : '未经验但感兴趣'}</option>
+        </select>
+        <span class="skill-symbol" data-skill-symbol="${skill}" aria-hidden="true"></span>
+      </label>
+    `).join('');
+
+    section.innerHTML = `
+      <header class="skill-selector-head">
+        <div><small>MY EXPERTISE</small><h2>${japanese ? '得意分野' : '我的专长'}</h2></div>
+        <p>${japanese ? '技術ごとに現在のスキルレベルを選択してください。' : '为每项技术选择目前的熟练度。'}</p>
+      </header>
+      <div class="skill-saved-list" data-skill-saved-list></div>
+      <button class="skill-button skill-edit-button" data-skill-edit type="button" hidden>${japanese ? '編集' : '修改专长'}</button>
+      <div class="skill-editor" data-skill-editor>
+      <div class="skill-level-legend" aria-label="${japanese ? 'レベルの説明' : '等级说明'}">
+        <span><b>☆</b> ${japanese ? '得意' : '得意'}</span>
+        <span><b>○</b> ${japanese ? '一人で対応可能' : '可独立完成'}</span>
+        <span><b>△</b> ${japanese ? '支援が必要' : '需要协助'}</span>
+        <span><b>↑</b> ${japanese ? '未経験・興味あり' : '未经验但感兴趣'}</span>
+      </div>
+      <div class="skill-list-container">${rows}</div>
+      <footer class="skill-editor-actions">
+        <button class="skill-button" data-skill-clear type="button">${japanese ? 'クリア' : '清空'}</button>
+        <button class="skill-button primary" data-skill-save type="button">${japanese ? '保存' : '保存专长'}</button>
+      </footer></div>`;
+
     loadSkillRecord(employee.id, section);
     return section;
   }
 
-  function renderSkillEditor(section, message = '') {
-    const employeeId = section.dataset.skillEmployeeId;
-    const saved = skillRecords.get(employeeId) || [];
-    const search = section.querySelector('[data-skill-search]');
-    const options = section.querySelector('[data-skill-options]');
-    const keyword = search.value.trim().toLocaleLowerCase();
-    const available = [...new Set([...baseSkills, ...saved])];
-    const editing = section.dataset.editingSkills === 'true' || saved.length === 0;
-    const savedList = section.querySelector('[data-skill-saved-list]');
-    savedList.replaceChildren();
-    saved.forEach((skill) => {
+  function makeRatedSkillSection(employee) {
+    const section = document.createElement('section');
+    section.className = 'profile-rated-skills';
+    section.dataset.ratedSkillEmployeeId = employee.id;
+    const eyebrow = document.createElement('small');
+    eyebrow.className = 'profile-rated-eyebrow';
+    eyebrow.textContent = isJa() ? 'SKILL PROFILE' : 'SKILL PROFILE';
+    const heading = document.createElement('h3');
+    heading.textContent = isJa() ? 'スキルレベル' : '技能等级';
+    const legend = document.createElement('div');
+    legend.className = 'profile-skill-legend';
+    const levels = isJa()
+      ? [['☆', '得意'], ['○', '一人で対応可能'], ['△', '支援が必要'], ['↑', '未経験・興味あり'], ['', '空欄：未登録']]
+      : [['☆', '得意'], ['○', '可独立完成'], ['△', '需要协助'], ['↑', '未经验但感兴趣'], ['', '空白：未登记']];
+    levels.forEach(([symbol, label]) => {
+      const item = document.createElement('span');
+      if (symbol) {
+        const mark = document.createElement('b');
+        mark.textContent = symbol;
+        item.appendChild(mark);
+      }
+      item.appendChild(document.createTextNode(label));
+      legend.appendChild(item);
+    });
+    const tags = document.createElement('div');
+    tags.className = 'profile-rated-skill-tags';
+    section.append(eyebrow, heading, legend, tags);
+    renderRatedSkills(section);
+    return section;
+  }
+
+  function renderRatedSkills(section) {
+    const records = ratedSkillRecords.get(section.dataset.ratedSkillEmployeeId) || [];
+    const tags = section.querySelector('.profile-rated-skill-tags');
+    tags.replaceChildren();
+    if (!records.length) {
+      const empty = document.createElement('p');
+      empty.className = 'profile-skills-empty';
+      empty.textContent = ui().ratedSkillsEmpty;
+      const emptyState = document.createElement('div');
+      emptyState.className = 'profile-rated-empty';
+      const marker = document.createElement('span');
+      marker.className = 'profile-rated-empty-mark';
+      marker.textContent = '＋';
+      emptyState.append(marker, empty);
+      tags.appendChild(emptyState);
+      return;
+    }
+    records.forEach((record) => {
       const tag = document.createElement('span');
-      tag.className = 'profile-skill-tag';
-      tag.textContent = skill;
-      savedList.appendChild(tag);
+      const levelClass = record.symbol === '☆' ? 'expert' : record.symbol === '○' ? 'capable' : record.symbol === '△' ? 'learning' : 'interested';
+      tag.className = `profile-rated-skill-tag level-${levelClass}`;
+      tag.textContent = `${record.symbol} ${record.skill_name}`;
+      tag.title = record.description || '';
+      tags.appendChild(tag);
     });
-    savedList.hidden = editing;
-    section.querySelector('[data-skill-edit]').hidden = editing;
-    section.querySelector('[data-skill-editor]').hidden = !editing;
-    options.replaceChildren();
-    available.filter((skill) => skill.toLocaleLowerCase().includes(keyword)).forEach((skill) => {
-      const label = document.createElement('label');
-      label.className = 'skill-chip';
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.value = skill;
-      input.dataset.skillOption = '';
-      input.checked = saved.includes(skill);
-      const text = document.createElement('span');
-      text.textContent = skill;
-      label.append(input, text);
-      options.appendChild(label);
-    });
-    section.querySelector('[data-skill-empty]').hidden = options.children.length > 0;
-    const count = options.querySelectorAll('input:checked').length;
-    section.querySelector('[data-skill-status]').textContent = message || (count ? ui().skillCount(count) : ui().skillNone);
   }
 
   async function loadSkillRecord(employeeId, section) {
     try {
       const data = await requestJson(`/api/v1/employees/${employeeId}/skills`);
       skillRecords.set(employeeId, Array.isArray(data.skills) ? data.skills : []);
-      renderSkillEditor(section);
+      skillRatingRecords.set(employeeId, data.skillRatings && typeof data.skillRatings === 'object' ? data.skillRatings : {});
+      ratedSkillRecords.set(employeeId, Array.isArray(data.ratedSkills) ? data.ratedSkills : []);
+
+      const ratedSection = document.querySelector(`[data-rated-skill-employee-id="${employeeId}"]`);
+      if (ratedSection) renderRatedSkills(ratedSection);
+
+      // 更新选择框的值
+      const ratings = skillRatingRecords.get(employeeId) || {};
+      baseSkills.forEach(skill => {
+        const select = section.querySelector(`select[data-skill-level="${skill}"]`);
+        const symbol = section.querySelector(`[data-skill-symbol="${skill}"]`);
+        if (select && ratings[skill]) {
+          select.value = ratings[skill];
+          symbol.textContent = ratings[skill];
+        }
+      });
+      renderSkillSummary(section);
     } catch (error) {
-      section.querySelector('[data-skill-status]').textContent = ui().skillLoadFail(error.message);
+      console.error('Failed to load skills:', error);
     }
+  }
+
+  function renderSkillSummary(section) {
+    const employeeId = section.dataset.skillEmployeeId;
+    const ratings = skillRatingRecords.get(employeeId) || {};
+    const selected = Object.entries(ratings).filter(([skill, symbol]) => baseSkills.includes(skill) && ['☆', '○', '△', '↑'].includes(symbol));
+    const summary = section.querySelector('[data-skill-saved-list]');
+    const editor = section.querySelector('[data-skill-editor]');
+    const editButton = section.querySelector('[data-skill-edit]');
+    summary.replaceChildren();
+    selected.forEach(([skill, symbol]) => {
+      const tag = document.createElement('span');
+      const tier = symbol === '☆' ? 'expert' : symbol === '○' ? 'capable' : symbol === '△' ? 'learning' : 'interested';
+      tag.className = `profile-skill-tag level-${tier}`;
+      tag.textContent = `${symbol} ${skill}`;
+      summary.appendChild(tag);
+    });
+    const editing = section.dataset.editingSkills === 'true' || selected.length === 0;
+    summary.hidden = editing;
+    editButton.hidden = editing;
+    editor.hidden = !editing;
   }
 
   function renderEmployees() {
@@ -242,6 +379,7 @@
       name: employee.name,
       title: employee.title,
       gender: profile.querySelector('[data-employee-gender]').value,
+      currentSite: profile.querySelector('[data-employee-current-site]').value.trim(),
       department: groupNames[group],
       group,
       englishRole: text('englishRole'),
@@ -275,66 +413,62 @@
     }
   }
 
-  profiles.addEventListener('input', (event) => {
+  profiles.addEventListener('change', (event) => {
     const section = event.target.closest('[data-skill-employee-id]');
     if (!section) return;
-    if (event.target.matches('[data-skill-search]')) renderSkillEditor(section);
-    if (event.target.matches('[data-skill-option]')) {
-      const count = section.querySelectorAll('[data-skill-option]:checked').length;
-      section.querySelector('[data-skill-status]').textContent = count ? ui().skillCount(count) : ui().skillNone;
+
+    if (event.target.matches('select[data-skill-level]')) {
+      const skill = event.target.dataset.skillLevel;
+      const symbol = event.target.parentElement.parentElement.querySelector(`[data-skill-symbol="${skill}"]`);
+      symbol.textContent = event.target.value;
     }
   });
-  profiles.addEventListener('submit', (event) => {
-    const form = event.target.closest('[data-skill-form]');
-    if (!form) return;
-    event.preventDefault();
-    const section = form.closest('[data-skill-employee-id]');
-    const input = form.querySelector('[data-skill-custom-input]');
-    const skill = input.value.trim();
-    if (!skill) return;
-    const employeeId = section.dataset.skillEmployeeId;
-    const available = [...baseSkills, ...(skillRecords.get(employeeId) || [])];
-    const existing = available.find((item) => item.toLocaleLowerCase() === skill.toLocaleLowerCase());
-    skillRecords.set(employeeId, [...new Set([...(skillRecords.get(employeeId) || []), existing || skill])]);
-    input.value = '';
-    renderSkillEditor(section, ui().skillAdded(existing || skill));
-  });
+
   profiles.addEventListener('click', async (event) => {
     const section = event.target.closest('[data-skill-employee-id]');
     if (!section) return;
+
+    const employeeId = section.dataset.skillEmployeeId;
+
     if (event.target.closest('[data-skill-edit]')) {
       section.dataset.editingSkills = 'true';
-      renderSkillEditor(section);
+      renderSkillSummary(section);
       return;
     }
+
     if (event.target.closest('[data-skill-clear]')) {
-      skillRecords.set(section.dataset.skillEmployeeId, []);
-      renderSkillEditor(section, ui().skillCleared);
+      baseSkills.forEach(skill => {
+        const select = section.querySelector(`select[data-skill-level="${skill}"]`);
+        const symbol = section.querySelector(`[data-skill-symbol="${skill}"]`);
+        select.value = '';
+        symbol.textContent = '';
+      });
       return;
     }
+
     if (!event.target.closest('[data-skill-save]')) return;
-    const saveButton = section.querySelector('[data-skill-save]');
-    const employeeId = section.dataset.skillEmployeeId;
-    const saved = skillRecords.get(employeeId) || [];
-    const keyword = section.querySelector('[data-skill-search]').value.trim().toLocaleLowerCase();
-    const visible = new Set([...baseSkills, ...saved].filter((skill) => skill.toLocaleLowerCase().includes(keyword)));
-    const hidden = saved.filter((skill) => !visible.has(skill));
-    const selected = [...section.querySelectorAll('[data-skill-option]:checked')].map((input) => input.value);
-    saveButton.disabled = true;
-    section.querySelector('[data-skill-status]').textContent = ui().skillSaving;
+
+    const ratings = {};
+    baseSkills.forEach(skill => {
+      const select = section.querySelector(`select[data-skill-level="${skill}"]`);
+      if (select.value) {
+        ratings[skill] = select.value;
+      }
+    });
+
     try {
       const data = await requestJson(`/api/v1/employees/${employeeId}/skills`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skills: [...new Set([...selected, ...hidden])] })
+        body: JSON.stringify({ skills: Object.keys(ratings), ratings })
       });
       skillRecords.set(employeeId, data.skills);
+      skillRatingRecords.set(employeeId, data.skillRatings || {});
       section.dataset.editingSkills = 'false';
-      renderSkillEditor(section, ui().skillSaved(data.skills.length));
+      renderSkillSummary(section);
+      setStatus(isJa() ? `${Object.keys(ratings).length} 件の得意分野を保存しました` : `保存しました`);
     } catch (error) {
-      section.querySelector('[data-skill-status]').textContent = ui().saveFail(error.message);
-    } finally {
-      saveButton.disabled = false;
+      setStatus(ui().saveFail(error.message));
     }
   });
 
@@ -346,12 +480,49 @@
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(() => saveEmployee(id), 250);
   });
+
   document.querySelector('.team').addEventListener('change', (event) => {
     const card = event.target.closest('[data-employee-id]');
     const profile = event.target.closest('[data-profile-id]');
     const id = card?.dataset.employeeId || profile?.dataset.profileId;
     if (id && event.target.matches('[data-employee-group], [data-employee-gender]')) saveEmployee(id);
   });
+
+  document.querySelector('.team').addEventListener('click', async (event) => {
+    const profile = event.target.closest('[data-profile-id]');
+    if (!profile) return;
+    const id = profile.dataset.profileId;
+    const confirmation = profile.querySelector('[data-delete-confirmation]');
+
+    if (event.target.closest('[data-delete-employee]')) {
+      confirmation.hidden = false;
+      return;
+    }
+    if (event.target.closest('[data-cancel-delete-employee]')) {
+      confirmation.hidden = true;
+      return;
+    }
+    const confirmButton = event.target.closest('[data-confirm-delete-employee]');
+    if (!confirmButton) return;
+
+    confirmButton.disabled = true;
+    window.clearTimeout(saveTimer);
+    try {
+      const data = await requestJson(`/api/v1/employees/${id}`, { method: 'DELETE' });
+      const employee = employees.find((item) => item.id === id);
+      employees = employees.filter((item) => item.id !== id);
+      skillRecords.delete(id);
+      skillRatingRecords.delete(id);
+      ratedSkillRecords.delete(id);
+      if (location.hash === `#${profileId(id)}`) location.hash = 'team';
+      renderEmployees();
+      setStatus(`${ui().deleted(employee ? localName(employee) : id)}${data.skillsRemoved ? '' : ` ${ui().deleteSkillWarning}`}`);
+    } catch (error) {
+      setStatus(ui().deleteFail(error.message));
+      confirmButton.disabled = false;
+    }
+  });
+
   document.querySelectorAll('[data-add-group]').forEach((button) => {
     button.addEventListener('click', async () => {
       button.disabled = true;

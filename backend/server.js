@@ -5,6 +5,7 @@ const { Pool } = require('pg');
 const express = require('express');
 const XLSX = require('xlsx');
 const skillRoutes = require('./routes/skillRoutes');
+const import9masRoutes = require('./routes/import9masRoutes');
 const aiChatRoutes = require('./routes/aiChat');
 
 const root = __dirname;
@@ -53,6 +54,7 @@ const skillDatabase = new Pool({
 });
 app.locals.dbPool = skillDatabase;
 app.use('/api/admin', skillRoutes);
+app.use('/api/admin', import9masRoutes);
 app.use('/api/ai', aiChatRoutes);
 const port = Number(process.env.PORT || 3001);
 const databaseConfig = process.env.DATABASE_URL
@@ -78,6 +80,8 @@ async function initializeDatabase() {
     name TEXT NOT NULL,
     title TEXT NOT NULL DEFAULT '',
     gender TEXT NOT NULL DEFAULT '未知',
+    current_site TEXT NOT NULL DEFAULT '',
+    interests JSONB NOT NULL DEFAULT '[]'::jsonb,
     department TEXT NOT NULL DEFAULT '',
     group_key TEXT NOT NULL DEFAULT 'dev1',
     english_role TEXT NOT NULL DEFAULT '',
@@ -85,6 +89,7 @@ async function initializeDatabase() {
     photo TEXT NOT NULL DEFAULT '',
     details JSONB NOT NULL DEFAULT '["","","","","","","",""]'::jsonb,
     skills JSONB NOT NULL DEFAULT '[]'::jsonb,
+    skill_ratings JSONB NOT NULL DEFAULT '{}'::jsonb,
     name_ja TEXT NOT NULL DEFAULT '',
     title_ja TEXT NOT NULL DEFAULT '',
     bio_ja TEXT NOT NULL DEFAULT '',
@@ -94,6 +99,9 @@ async function initializeDatabase() {
   );
   `);
   await database.query("ALTER TABLE employees ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT '未知'");
+  await database.query("ALTER TABLE employees ADD COLUMN IF NOT EXISTS current_site TEXT NOT NULL DEFAULT ''");
+  await database.query("ALTER TABLE employees ADD COLUMN IF NOT EXISTS interests JSONB NOT NULL DEFAULT '[]'::jsonb");
+  await database.query("ALTER TABLE employees ADD COLUMN IF NOT EXISTS skill_ratings JSONB NOT NULL DEFAULT '{}'::jsonb");
   await database.query("UPDATE employees SET photo = 'images/' || photo WHERE photo <> '' AND photo NOT LIKE '%/%' AND photo NOT LIKE '%:%'");
 
   const { rows: [{ count }] } = await database.query('SELECT COUNT(*)::integer AS count FROM employees');
@@ -123,7 +131,7 @@ async function initializeDatabase() {
 }
 
 const groups = new Set(['dev1', 'dev2', 'hr', 'sd3']);
-const genders = new Set(['未知', '男', '女', '其他']);
+const genders = new Set(['未知', '男', '女']);
 const selectEmployees = `
   SELECT * FROM employees
   ORDER BY
@@ -139,10 +147,12 @@ function employeeFromRow(row) {
     name: row.name,
     title: row.title,
     gender: row.gender || '未知',
+    currentSite: row.current_site || '',
     department: row.department,
     group: row.group_key,
     englishRole: row.english_role,
     bio: row.bio,
+    interests: row.interests || [],
     nameJa: row.name_ja,
     titleJa: row.title_ja,
     bioJa: row.bio_ja,
@@ -150,6 +160,7 @@ function employeeFromRow(row) {
     details: row.details,
     detailsJa: row.details_ja,
     skills: row.skills,
+    skillRatings: row.skill_ratings || {},
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
@@ -185,6 +196,7 @@ function cleanEmployee(payload, current = {}) {
   const name = cleanText(payload.name ?? current.name ?? '', '姓名', 80, true);
   const title = cleanText(payload.title ?? current.title ?? '', '职位', 100);
   const gender = cleanText(payload.gender ?? current.gender ?? '未知', '性别', 10);
+  const currentSite = cleanText(payload.currentSite ?? current.currentSite ?? '', '派遣先（现场）', 200);
   const department = cleanText(payload.department ?? current.department ?? '', '部门', 100);
   const group = cleanText(payload.group ?? current.group ?? 'dev1', '分组', 20);
   const englishRole = cleanText(payload.englishRole ?? current.englishRole ?? '', '英文职能', 100);
@@ -196,11 +208,11 @@ function cleanEmployee(payload, current = {}) {
   const details = payload.details ?? current.details ?? Array(8).fill('');
   const detailsJa = payload.detailsJa ?? current.detailsJa ?? Array(8).fill('');
   if (!groups.has(group)) throw Object.assign(new Error('分组必须是 dev1、dev2、hr 或 sd3。'), { status: 400 });
-  if (!genders.has(gender)) throw Object.assign(new Error('性别必须是未知、男、女或其他。'), { status: 400 });
+  if (!genders.has(gender)) throw Object.assign(new Error('性别必须是未知、男或女。'), { status: 400 });
   if ([details, detailsJa].some((list) => !Array.isArray(list) || list.length !== 8 || list.some((item) => typeof item !== 'string' || item.length > 1000))) {
     throw Object.assign(new Error('详细资料必须是 8 项、每项不超过 1000 个字符的文本数组。'), { status: 400 });
   }
-  return { name, title, gender, department, group, englishRole, bio, photo, details, nameJa, titleJa, bioJa, detailsJa };
+  return { name, title, gender, currentSite, department, group, englishRole, bio, photo, details, nameJa, titleJa, bioJa, detailsJa };
 }
 
 function handleEmployees(request, response, url) {
@@ -211,8 +223,28 @@ function handleEmployees(request, response, url) {
   }
   const match = url.pathname.match(/^\/api\/v1\/employees\/(EMP\d+)$/i);
   if (request.method === 'PUT' && match) return updateEmployee(request, response, match[1].toUpperCase());
+  if (request.method === 'DELETE' && match) return deleteEmployee(request, response, match[1].toUpperCase());
   if (request.method === 'POST' && url.pathname === '/api/v1/employees') return createEmployee(request, response);
   return false;
+}
+
+async function deleteEmployee(request, response, id) {
+  try {
+    const { rows: [employee] } = await database.query('SELECT id, name FROM employees WHERE id = $1', [id]);
+    if (!employee) return sendJson(response, 404, { error: '没有找到该员工。' });
+
+    await database.query('DELETE FROM employees WHERE id = $1', [id]);
+    let skillsRemoved = true;
+    try {
+      await skillDatabase.query('DELETE FROM employees WHERE name = $1', [employee.name]);
+    } catch (error) {
+      skillsRemoved = false;
+      console.error('员工已删除，但技能库清理失败：', error.message);
+    }
+    sendJson(response, 200, { id, deleted: true, skillsRemoved });
+  } catch (error) {
+    sendJson(response, error.status || 500, { error: error.message || '员工删除失败。' });
+  }
 }
 
 async function createEmployee(request, response) {
@@ -222,9 +254,9 @@ async function createEmployee(request, response) {
     const { rows: [{ next: nextNumber }] } = await database.query("SELECT COALESCE(MAX(SUBSTRING(id FROM 4)::integer), 0) + 1 AS next FROM employees WHERE id ~ '^EMP[0-9]+$'");
     const id = `EMP${String(nextNumber).padStart(3, '0')}`;
     const now = new Date().toISOString();
-    await database.query(`INSERT INTO employees (id, name, title, gender, department, group_key, english_role, bio, photo, details, name_ja, title_ja, bio_ja, details_ja, created_at, updated_at)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14::jsonb, $15, $16)`,
-    [id, employee.name, employee.title, employee.gender, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, now]);
+    await database.query(`INSERT INTO employees (id, name, title, gender, current_site, department, group_key, english_role, bio, photo, details, name_ja, title_ja, bio_ja, details_ja, created_at, updated_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14, $15::jsonb, $16, $17)`,
+    [id, employee.name, employee.title, employee.gender, employee.currentSite, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, now]);
     const { rows: [created] } = await database.query(selectEmployee, [id]);
     sendJson(response, 201, employeeFromRow(created));
   } catch (error) {
@@ -239,9 +271,9 @@ async function updateEmployee(request, response, id) {
     const current = employeeFromRow(row);
     const employee = cleanEmployee(await readJson(request), current);
     const now = new Date().toISOString();
-    await database.query(`UPDATE employees SET name = $1, title = $2, gender = $3, department = $4, group_key = $5, english_role = $6, bio = $7, photo = $8,
-      details = $9::jsonb, name_ja = $10, title_ja = $11, bio_ja = $12, details_ja = $13::jsonb, updated_at = $14 WHERE id = $15`,
-    [employee.name, employee.title, employee.gender, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, id]);
+    await database.query(`UPDATE employees SET name = $1, title = $2, gender = $3, current_site = $4, department = $5, group_key = $6, english_role = $7, bio = $8, photo = $9,
+      details = $10::jsonb, name_ja = $11, title_ja = $12, bio_ja = $13, details_ja = $14::jsonb, updated_at = $15 WHERE id = $16`,
+    [employee.name, employee.title, employee.gender, employee.currentSite, employee.department, employee.group, employee.englishRole, employee.bio, employee.photo, JSON.stringify(employee.details), employee.nameJa, employee.titleJa, employee.bioJa, JSON.stringify(employee.detailsJa), now, id]);
     const { rows: [updated] } = await database.query(selectEmployee, [id]);
     sendJson(response, 200, employeeFromRow(updated));
   } catch (error) {
@@ -252,7 +284,24 @@ async function updateEmployee(request, response, id) {
 async function handleSkills(request, response, id) {
   const { rows: [row] } = await database.query(selectEmployee, [id]);
   if (!row) return sendJson(response, 404, { error: '没有找到该员工。' });
-  if (request.method === 'GET') return sendJson(response, 200, { employeeId: id, skills: row.skills });
+  if (request.method === 'GET') {
+    let ratedSkills = [];
+    try {
+      const { rows } = await skillDatabase.query(`
+        SELECT s.name AS skill_name, s.category, es.proficiency_level, es.symbol, es.description
+        FROM employee_skills es
+        JOIN employees e ON e.id = es.employee_id
+        JOIN skills s ON s.id = es.skill_id
+        WHERE e.name = $1
+        ORDER BY es.proficiency_level DESC, s.name
+      `, [row.name]);
+      ratedSkills = rows;
+    } catch (error) {
+      // 技能表尚未导入时，员工资料页面仍可正常打开。
+      if (error.code !== '42P01') throw error;
+    }
+    return sendJson(response, 200, { employeeId: id, skills: row.skills, skillRatings: row.skill_ratings || {}, ratedSkills });
+  }
   if (!['POST', 'PUT'].includes(request.method)) {
     response.writeHead(405, { Allow: 'GET, POST, PUT' });
     return response.end('Method not allowed');
@@ -264,8 +313,13 @@ async function handleSkills(request, response, id) {
     }
     const skills = [...new Set(payload.skills.map((skill) => skill.trim()).filter(Boolean))];
     if (skills.length > 100) return sendJson(response, 400, { error: '最多保存 100 项技术。' });
-    await database.query('UPDATE employees SET skills = $1::jsonb, updated_at = $2 WHERE id = $3', [JSON.stringify(skills), new Date().toISOString(), id]);
-    sendJson(response, 200, { employeeId: id, skills });
+    const allowedRatings = new Set(['☆', '○', '△', '↑']);
+    const ratings = payload.ratings && typeof payload.ratings === 'object' && !Array.isArray(payload.ratings) ? payload.ratings : {};
+    if (Object.entries(ratings).some(([skill, symbol]) => !skills.includes(skill) || !allowedRatings.has(symbol))) {
+      return sendJson(response, 400, { error: '每项专长的熟练度必须是 ☆、○、△ 或 ↑。' });
+    }
+    await database.query('UPDATE employees SET skills = $1::jsonb, skill_ratings = $2::jsonb, updated_at = $3 WHERE id = $4', [JSON.stringify(skills), JSON.stringify(ratings), new Date().toISOString(), id]);
+    sendJson(response, 200, { employeeId: id, skills, skillRatings: ratings });
   } catch (error) {
     sendJson(response, error.status || 500, { error: error.message || '技术专长保存失败。' });
   }

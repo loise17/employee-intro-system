@@ -17,12 +17,14 @@
     ['＜出生地＞', '＜出身地＞'], ['＜现在最想要的东西或\n最想去的地方＞', '＜今一番ほしいものや\n行きたい場所など＞'],
     ['＜最近想尝试的事情＞', '＜最近取り組みたいこと＞'], ['未填写', '未登録'],
     ['自我介绍附件', '自己紹介の添付ファイル'], ['选择附件', 'ファイルを選択'], ['打开附件', '添付を開く'],
-    ['下载附件', '添付をダウンロード'], ['删除附件', '添付を削除'], ['尚未添加附件', '添付ファイルなし']
+    ['下载附件', '添付をダウンロード'], ['删除附件', '添付を削除'], ['尚未添加附件', '添付ファイルなし'],
+    ['🤖 AI员工助手', '🤖 AIスタッフ検索アシスタント'], ['发送', '送信'],
+    ['可以询问团队成员、职位或技术专长。', 'メンバーの氏名、役職、得意分野や趣味について質問できます。']
   ]);
   const reverseTranslations = new Map([...translations].map(([zh, ja]) => [ja, zh]));
   const placeholders = {
-    zh: { employee: '检索员工姓名、职位或部门', skill: '搜索技术，例如 Java、React…', custom: '添加其他技术，例如 Rust' },
-    ja: { employee: '氏名・役職・部署を検索', skill: '技術を検索（Java、React など）', custom: 'その他の技術を追加（Rust など）' }
+    zh: { employee: '检索员工姓名、职位或部门', skill: '搜索技术，例如 Java、React…', custom: '添加其他技术，例如 Rust', chat: '问关于员工的问题…（例：谁会 Java？）' },
+    ja: { employee: '氏名・役職・部署を検索', skill: '技術を検索（Java、React など）', custom: 'その他の技術を追加（Rust など）', chat: '同僚について質問…（例：Javaが得意な人は？）' }
   };
 
   function translateTextNodes(root, dictionary) {
@@ -43,6 +45,13 @@
     document.querySelector('#employee-search').placeholder = placeholders[locale].employee;
     document.querySelectorAll('[data-skill-search]').forEach((input) => { input.placeholder = placeholders[locale].skill; });
     document.querySelectorAll('[data-skill-custom-input]').forEach((input) => { input.placeholder = placeholders[locale].custom; });
+    const chatInput = document.querySelector('#userInput');
+    if (chatInput) {
+      chatInput.placeholder = placeholders[locale].chat;
+      chatInput.setAttribute('aria-label', locale === 'ja' ? '社員について質問を入力' : '输入关于员工的问题');
+    }
+    const chatbox = document.querySelector('#chatbox');
+    if (chatbox) chatbox.setAttribute('aria-label', locale === 'ja' ? 'チャットメッセージ' : '对话消息');
     document.querySelectorAll('[data-locale]').forEach((button) => {
       const active = button.dataset.locale === locale;
       button.classList.toggle('active', active);

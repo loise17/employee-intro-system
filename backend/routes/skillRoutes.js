@@ -15,7 +15,6 @@ const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS employees (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
-  updated_on DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -29,6 +28,7 @@ CREATE TABLE IF NOT EXISTS skills (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE skills ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS employee_skills (
   employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
   skill_id INTEGER NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
@@ -77,9 +77,9 @@ function requireAdmin(req, res, next) {
  */
 async function importParsed(client, parsed) {
   const emp = await client.query(
-    `INSERT INTO employees (name, updated_on)
-     SELECT * FROM unnest($1::text[], $2::date[])
-     ON CONFLICT (name) DO UPDATE SET updated_on = EXCLUDED.updated_on, updated_at = NOW()
+    `INSERT INTO employees (name, updated_at)
+     SELECT * FROM unnest($1::text[], $2::timestamp[])
+     ON CONFLICT (name) DO UPDATE SET updated_at = NOW()
      RETURNING id, name`,
     [parsed.employees.map((e) => e.name), parsed.employees.map((e) => e.updatedOn)]
   );

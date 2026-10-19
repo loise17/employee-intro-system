@@ -107,6 +107,17 @@
       const chatbox = document.querySelector('#chatbox');
       const button = document.querySelector('#sendMessageButton');
       const status = document.querySelector('#chatStatus');
+      const chatText = {
+        zh: { you: '你', assistant: 'AI', notice: '提示', busy: '正在查找合适的同事…', ready: '还想了解团队的什么信息？', failed: '暂时无法连接员工问答服务。', connectionError: '连接失败，请稍后再试。' },
+        ja: { you: 'あなた', assistant: 'AI', notice: 'ご案内', busy: '該当するメンバーを検索しています…', ready: 'ほかに知りたいことはありますか？', failed: '社員検索サービスに接続できません。', connectionError: '接続できませんでした。時間をおいて再度お試しください。' }
+      };
+      const currentLocale = () => document.documentElement.lang.startsWith('ja') ? 'ja' : 'zh';
+      function applyChatLocale() {
+        button.textContent = currentLocale() === 'ja' ? '送信' : '发送';
+      }
+
+      window.addEventListener('locale-changed', applyChatLocale);
+      applyChatLocale();
 
       function addMessage(label, text, role) {
         const row = document.createElement('p');
@@ -124,25 +135,30 @@
         event.preventDefault();
         const message = input.value.trim();
         if (!message || button.disabled) return;
+        // 日本語の質問には、画面表示言語にかかわらず日本語で応答する。
+        const locale = currentLocale() === 'ja' || /[\u3040-\u30ff]/.test(message) ? 'ja' : 'zh';
 
-        addMessage('你', message, 'user-message');
+        addMessage(chatText[locale].you, message, 'user-message');
         input.value = '';
         button.disabled = true;
-        status.textContent = '正在整理员工资料…';
+        status.textContent = chatText[locale].busy;
         try {
           const response = await fetch('/api/ai/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message })
+            body: JSON.stringify({ message, locale })
           });
           const data = await response.json();
-          if (!response.ok) throw new Error(data.error || '暂时无法回答，请稍后再试。');
-          if (typeof data.reply !== 'string') throw new Error('服务返回了无效的回答。');
-          addMessage('AI', data.reply, 'assistant-message');
-          status.textContent = '还想了解团队的什么信息？';
+          if (!response.ok) throw new Error(data.error || chatText[locale].connectionError);
+          if (typeof data.reply !== 'string') throw new Error(chatText[locale].connectionError);
+          addMessage(chatText[locale].assistant, data.reply, 'assistant-message');
+          status.textContent = chatText[locale].ready;
         } catch (error) {
-          addMessage('提示', error.message || '连接失败，请稍后再试。', 'assistant-message');
-          status.textContent = '暂时无法连接员工问答服务。';
+          const errorMessage = error instanceof TypeError || error instanceof SyntaxError
+            ? chatText[locale].connectionError
+            : error.message || chatText[locale].connectionError;
+          addMessage(chatText[locale].notice, errorMessage, 'assistant-message');
+          status.textContent = chatText[locale].failed;
         } finally {
           button.disabled = false;
           input.focus();

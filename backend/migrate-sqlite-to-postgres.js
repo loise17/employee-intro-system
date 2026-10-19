@@ -27,6 +27,8 @@ async function migrate() {
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       title TEXT NOT NULL DEFAULT '',
+      gender TEXT NOT NULL DEFAULT '未知',
+      current_site TEXT NOT NULL DEFAULT '',
       department TEXT NOT NULL DEFAULT '',
       group_key TEXT NOT NULL DEFAULT 'dev1',
       english_role TEXT NOT NULL DEFAULT '',
@@ -41,6 +43,7 @@ async function migrate() {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )`);
+    await client.query("ALTER TABLE employees ADD COLUMN IF NOT EXISTS current_site TEXT NOT NULL DEFAULT ''");
 
     for (const row of rows) {
       await client.query(`INSERT INTO employees

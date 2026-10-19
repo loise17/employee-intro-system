@@ -14,10 +14,10 @@
 ターミナルでプロジェクトのルートディレクトリ（`package.json` のあるディレクトリ）に移動し、次のコマンドを実行します。
 
 ```bash
-npm start
+npm run dev
 ```
 
-`npm start` は内部で `node backend/server.js` を実行します。`backend/` や `frontend/` などサブディレクトリからでも、npm が上位の `package.json` を探すため実行できます。`package.json` より上位のディレクトリからは実行できません。
+`npm run dev` は最初に `pkill -9 node` を実行し、このマシン上のすべての Node.js プロセスを強制終了してからサービスを起動します。他の Node.js プロジェクトを実行中でないことを確認してから使用してください。`backend/` や `frontend/` などサブディレクトリからでも、npm が上位の `package.json` を探すため実行できます。`package.json` より上位のディレクトリからは実行できません。
 
 `npm` を使わず直接起動することもできます。パスはすべて `server.js` の位置を基準に解決されるため、カレントディレクトリは問いません。
 
@@ -31,17 +31,17 @@ node backend/server.js
 
 ```bash
 # macOS / Linux / Git Bash
-PORT=3001 npm start
+PORT=3001 npm run dev
 ```
 
 ```powershell
 # Windows PowerShell
-$env:PORT = 3001; npm start
+$env:PORT = 3001; npm run dev
 ```
 
 ```bat
 :: Windows コマンドプロンプト
-set PORT=3001 && npm start
+set PORT=3001 && npm run dev
 ```
 
 ## ディレクトリ構成
@@ -58,7 +58,7 @@ set PORT=3001 && npm start
 └─ package.json
 ```
 
-バックエンドは単一プロセスで API とフロントエンドの両方を提供するため、`npm start` だけで起動できます。
+バックエンドは単一プロセスで API とフロントエンドの両方を提供するため、`npm run dev` で起動できます。
 
 ## 機能
 

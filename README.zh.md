@@ -23,10 +23,10 @@ npm install
 ```bash
 # macOS / Linux / Git Bash
 export DATABASE_URL='postgresql://用户名:密码@localhost:5432/数据库名'
-npm start
+npm run dev
 ```
 
-Windows PowerShell 可运行 `$env:DATABASE_URL = 'postgresql://用户名:密码@localhost:5432/数据库名'`，然后运行 `npm start`。`npm start` 实际执行的是 `node backend/server.js`。首次连接时服务会在 PostgreSQL 中创建数据表；若表为空，会写入三条示例员工资料。
+Windows PowerShell 可运行 `$env:DATABASE_URL = 'postgresql://用户名:密码@localhost:5432/数据库名'`，然后运行 `npm run dev`。该命令会先执行 `pkill -9 node` 结束当前机器上的所有 Node.js 进程，再启动服务；运行前请确认没有其他 Node.js 项目正在运行。服务启动时会在 PostgreSQL 中创建数据表；若表为空，会写入三条示例员工资料。
 
 默认服务地址为 <http://127.0.0.1:3000>。页面文件是 `frontend/index.html`，可通过 `/` 或 <http://127.0.0.1:3000/index.html> 访问。
 
@@ -36,23 +36,23 @@ Windows PowerShell 可运行 `$env:DATABASE_URL = 'postgresql://用户名:密码
 npm run migrate:sqlite
 ```
 
-迁移会保留 PostgreSQL 中已有的同 ID 记录。成功确认数据后，再使用 `npm start` 启动应用。
+迁移会保留 PostgreSQL 中已有的同 ID 记录。成功确认数据后，再使用 `npm run dev` 启动应用。
 
 修改端口：
 
 ```bash
 # macOS / Linux / Git Bash
-PORT=3001 npm start
+PORT=3001 npm run dev
 ```
 
 ```powershell
 # Windows PowerShell
-$env:PORT = 3001; npm start
+$env:PORT = 3001; npm run dev
 ```
 
 ```bat
 :: Windows 命令提示符
-set PORT=3001 && npm start
+set PORT=3001 && npm run dev
 ```
 
 ## 目录结构
@@ -69,7 +69,7 @@ set PORT=3001 && npm start
 └─ package.json
 ```
 
-后端在同一个进程中同时提供 API 和前端页面，因此只需 `npm start` 即可启动。
+后端在同一个进程中同时提供 API 和前端页面，因此运行 `npm run dev` 即可启动。
 
 ## 功能
 

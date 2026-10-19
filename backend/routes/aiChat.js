@@ -3,20 +3,56 @@ const router = express.Router();
 
 router.post('/chat', async (req, res) => {
   try {
-    const { message } = req.body;
-    const pool = req.app.locals.introPool;
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+    const preferredLocale = req.body?.locale === 'ja' ? 'ja' : 'zh';
+    const answerInJapanese = preferredLocale === 'ja' || /[\u3040-\u30ff]/.test(message);
+    if (!message) return res.status(400).json({ error: answerInJapanese ? '質問を入力してください。' : '请输入问题。' });
 
-    // 从数据库查询员工信息
-    const { rows: employees } = await pool.query('SELECT * FROM employees');
-    
-    const employeeInfo = employees.map(e => {
-      const skillsList = Array.isArray(e.skills) && e.skills.length ? e.skills.join(', ') : '未填写';
-      const detailsArray = Array.isArray(e.details) ? e.details : [];
-      const interestsList = Array.isArray(e.interests) && e.interests.length
-        ? e.interests.join(', ')
-        : detailsArray[2] || '未填写';
-      const gender = e.gender || '未知';
-      return `- ${e.name} (${e.title}, ${gender}): ${e.bio} | 专长: ${skillsList} | 兴趣爱好: ${interestsList}`;
+    const pool = req.app.locals.introPool;
+    const { rows: employees } = await pool.query(`
+      SELECT name, name_ja, title, title_ja, gender, current_site, department, group_key, english_role,
+             bio, bio_ja, details, details_ja, interests, skills, skill_ratings
+      FROM employees
+      ORDER BY department, name
+    `);
+    const skillPool = req.app.locals.dbPool;
+    const { rows: importedSkills } = await skillPool.query(`
+      SELECT e.name AS employee_name, s.name AS skill_name,
+             es.proficiency_level, es.symbol, es.description
+      FROM employee_skills es
+      JOIN employees e ON e.id = es.employee_id
+      JOIN skills s ON s.id = es.skill_id
+      ORDER BY e.name, s.category, s.name
+    `);
+    const normalizeName = (name) => String(name || '').normalize('NFKC').replace(/\s+/g, '').toLocaleLowerCase();
+    const importedSkillsByEmployee = new Map();
+    for (const record of importedSkills) {
+      const key = normalizeName(record.employee_name);
+      if (!importedSkillsByEmployee.has(key)) importedSkillsByEmployee.set(key, []);
+      importedSkillsByEmployee.get(key).push(record);
+    }
+    const departmentJa = {
+      dev1: '開発1組', dev2: '開発2組', hr: '人事部', sd3: 'ソリューション開発3部'
+    };
+    const employeeInfo = employees.map((employee) => {
+      const detailsZh = Array.isArray(employee.details) ? employee.details : [];
+      const detailsJa = Array.isArray(employee.details_ja) ? employee.details_ja : [];
+      const skills = Array.isArray(employee.skills) && employee.skills.length
+        ? employee.skills.map((skill) => `${employee.skill_ratings?.[skill] || ''} ${skill}`.trim()).join(', ')
+        : '未填写';
+      const importedInterests = Array.isArray(employee.interests) ? employee.interests.join('、') : '';
+      const interests = detailsJa[2] || detailsZh[2] || importedInterests || '未填写';
+      const gender = employee.gender || '未知';
+      const currentSite = employee.current_site || '未分配';
+      const details = detailsJa.map((value, index) => value || detailsZh[index] || '').filter(Boolean);
+      const importedEmployeeSkills = [employee.name, employee.name_ja]
+        .filter(Boolean)
+        .flatMap((name) => importedSkillsByEmployee.get(normalizeName(name)) || []);
+      const uniqueImportedSkills = [...new Map(importedEmployeeSkills.map((item) => [item.skill_name, item])).values()];
+      const skillSheet = uniqueImportedSkills.length
+        ? uniqueImportedSkills.map((item) => `${item.skill_name} ${item.symbol}`).join('、')
+        : '登録なし';
+      return `- 名前: ${employee.name_ja || employee.name} | 役職: ${employee.title_ja || employee.title || '未登録'} | 性別: ${gender} | 専門知識（プロフィール）: ${skills} | 技能表: ${skillSheet} | 現場: ${currentSite} | 趣味・興味: ${interests} | 部署: ${departmentJa[employee.group_key] || employee.department || '未登録'} | 紹介: ${employee.bio_ja || employee.bio || '未登録'} | 詳細: ${details.join('、') || '未登録'}`;
     }).join('\n');
 
     // 调用你们公司的API
@@ -31,12 +67,7 @@ router.post('/chat', async (req, res) => {
         messages: [
           {
             role: 'user',
-            content: `你是公司的HR助手。根据以下员工信息回答用户的问题。
-
-员工列表：
-${employeeInfo}
-
-用户问题：${message}`
+            content: `あなたは人材派遣会社のHR助手です。以下の従業員情報に基づいてユーザーの質問に答えてください。\n\n従業員リスト：\n${employeeInfo}\n\n技能レベルの意味：☆＝得意で人に教えられる、○＝一人で対応できる、△＝入門レベルで支援が必要なことがある、↑＝未経験だが学びたい、技能表に記載なし＝経験・知識の登録なし。↑や記載なしを「できる」として推薦しないでください。\n\n技能に関する推薦ルール：\n- 「Javaが得意な人」なら☆を優先し、必要に応じて○も別のレベルとして示してください。\n- 「Javaを知っている人」「少しできる人」なら△以上を候補にし、各人の記号とレベルを明記してください。\n- 「Javaを学びたい人」「一緒に学べる人」なら↑の人を候補にしてください。スキルを教えられる相手も聞かれた場合は☆の人を案内してください。\n- 該当する登録がなければ、見つからないと伝えてください。\n\nユーザーの質問：${message}\n\n回答ガイドライン：\n- 「誰が〜現場にいますか」という質問の場合：\n  簡潔なリスト形式で、名前、職位、現場だけを表示してください。\n  例：\n  NTT通信プロジェクトの派遣従業員：\n  • 朱勇紅 - プロジェクトリーダー\n  • 田中太郎 - エンジニア\n\n- 「〜について教えてください」という質問の場合：\n  詳細情報（専門知識、趣味、性別など）を含めてください。\n\n- その他の質問の場合：\n  必要に応じて、名前、職位、現場の情報を含めてください。\n\n日本語で回答してください。`
           }
         ]
       })
@@ -45,17 +76,23 @@ ${employeeInfo}
     const data = await response.json();
 
     // 检查是否有错误
-    if (!response.ok || !data.choices) {
+    if (!response.ok || !Array.isArray(data.choices) || !data.choices[0]) {
       console.error('API错误:', data);
-      return res.status(400).json({ error: data.error?.message || '未知错误' });
+      return res.status(502).json({ error: answerInJapanese ? 'AIサービスでエラーが発生しました。時間をおいて再度お試しください。' : 'AI 服务发生错误，请稍后重试。' });
     }
 
+    const reply = data.choices[0]?.message?.content;
+    if (typeof reply !== 'string' || !reply.trim()) {
+      return res.status(502).json({ error: answerInJapanese ? '有効な回答を取得できませんでした。' : 'AI 没有返回有效回答。' });
+    }
     res.json({
-      reply: data.choices[0].message.content
+      reply: reply.trim()
     });
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('员工助手请求失败:', error.message);
+    const answerInJapanese = req.body?.locale === 'ja' || /[\u3040-\u30ff]/.test(req.body?.message || '');
+    res.status(500).json({ error: answerInJapanese ? '社員情報の検索に失敗しました。時間をおいて再度お試しください。' : '员工资料查询失败，请稍后重试。' });
   }
 });
 
