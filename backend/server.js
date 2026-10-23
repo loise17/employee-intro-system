@@ -102,15 +102,17 @@ async function initializeDatabase() {
   await database.query("ALTER TABLE employees ADD COLUMN IF NOT EXISTS current_site TEXT NOT NULL DEFAULT ''");
   await database.query("ALTER TABLE employees ADD COLUMN IF NOT EXISTS interests JSONB NOT NULL DEFAULT '[]'::jsonb");
   await database.query("ALTER TABLE employees ADD COLUMN IF NOT EXISTS skill_ratings JSONB NOT NULL DEFAULT '{}'::jsonb");
+  await database.query("UPDATE employees SET group_key = 'network', department = 'ネットワーク開発部' WHERE group_key = 'netdev'");
+  await database.query("UPDATE employees SET group_key = 'dev1', department = '开发本部' WHERE group_key = 'sd3'");
   await database.query("UPDATE employees SET photo = 'images/' || photo WHERE photo <> '' AND photo NOT LIKE '%/%' AND photo NOT LIKE '%:%'");
 
   const { rows: [{ count }] } = await database.query('SELECT COUNT(*)::integer AS count FROM employees');
   if (count === 0) {
   const now = new Date().toISOString();
   const seeds = [
-    ['EMP001', '朱勇红', '部长', '开发1组', 'dev1', 'PRODUCT & STRATEGY', '连接用户需求与产品方向，推动团队把复杂问题转化为简单、可靠的解决方案。', 'images/zhu-yonghong.jpg', ['Java', 'Spring Boot', 'Docker']],
-    ['EMP002', '张媛媛', '技术负责人', '开发2组', 'dev2', 'ENGINEERING', '负责系统架构与工程质量，关注安全、性能以及可以长期演进的技术基础。', '', []],
-    ['EMP003', '周宁', '体验设计师', '人事部', 'hr', 'DESIGN', '从研究到交互与视觉，让每一次操作自然清晰，也让技术产品拥有温度。', '', []]
+    ['EMP001', '朱勇红', '部长', '开发本部', 'dev1', 'PRODUCT & STRATEGY', '连接用户需求与产品方向，推动团队把复杂问题转化为简单、可靠的解决方案。', 'images/zhu-yonghong.jpg', ['Java', 'Spring Boot', 'Docker']],
+    ['EMP002', '张媛媛', '技术负责人', 'プラットフォーム開発部', 'dev2', 'ENGINEERING', '负责系统架构与工程质量，关注安全、性能以及可以长期演进的技术基础。', '', []],
+    ['EMP003', '廖材美', '人事部经理', '管理部', 'hr', 'HR MANAGER', '负责员工招聘、人才培养与组织沟通，关注员工成长和团队协作，为公司的持续发展提供可靠的人才支持。', '', []]
   ];
   const client = await database.connect();
   try {
@@ -128,9 +130,44 @@ async function initializeDatabase() {
     client.release();
   }
   }
+
+  const hrBio = '负责员工招聘、人才培养与组织沟通，关注员工成长和团队协作，为公司的持续发展提供可靠的人才支持。';
+  const hrBioJa = '採用や人材育成、社内コミュニケーションを担当。社員一人ひとりの成長とチームワークを大切にし、会社の継続的な発展を人材面から支えています。';
+  await database.query(`UPDATE employees
+    SET name = '廖材美', name_ja = '廖材美', title = '人事部经理', title_ja = '人事部マネージャー',
+        department = '管理部', group_key = 'hr', english_role = 'HR MANAGER', bio = $1, bio_ja = $2, updated_at = $3
+    WHERE name = '周宁'`, [hrBio, hrBioJa, new Date().toISOString()]);
+  await database.query(`UPDATE employees
+    SET name_ja = COALESCE(NULLIF(name_ja, ''), '廖材美'),
+        title_ja = COALESCE(NULLIF(title_ja, ''), '人事部マネージャー'),
+        bio_ja = COALESCE(NULLIF(bio_ja, ''), $1)
+    WHERE name = '廖材美' AND (name_ja = '' OR title_ja = '' OR bio_ja = '')`, [hrBioJa]);
+
+  const presidentName = '刘天泉';
+  const presidentBio = '作为公司社长，刘天泉重视以人为本与长期发展，带领团队持续提升服务品质，并推动公司与员工共同成长。';
+  const presidentBioJa = '会社の代表として、人を大切にする経営と長期的な成長を重視。チームとともにサービス品質を高め、社員と会社が共に成長できる環境づくりに取り組んでいます。';
+  const { rows: [president] } = await database.query('SELECT id FROM employees WHERE name = $1 OR name_ja = $1 LIMIT 1', [presidentName]);
+  if (president) {
+    await database.query(`UPDATE employees
+      SET title = COALESCE(NULLIF(title, ''), '公司社长'),
+          title_ja = COALESCE(NULLIF(title_ja, ''), '代表取締役社長'),
+          department = '取締役会', group_key = 'board',
+          english_role = COALESCE(NULLIF(english_role, ''), 'PRESIDENT'),
+          photo = COALESCE(NULLIF(photo, ''), 'images/liu-tianquan.png'),
+          bio = COALESCE(NULLIF(bio, ''), $1), bio_ja = COALESCE(NULLIF(bio_ja, ''), $2), updated_at = $3
+      WHERE id = $4`, [presidentBio, presidentBioJa, new Date().toISOString(), president.id]);
+  } else {
+    const { rows: [{ next: nextNumber }] } = await database.query("SELECT COALESCE(MAX(SUBSTRING(id FROM 4)::integer), 0) + 1 AS next FROM employees WHERE id ~ '^EMP[0-9]+$'");
+    const id = `EMP${String(nextNumber).padStart(3, '0')}`;
+    const now = new Date().toISOString();
+    await database.query(`INSERT INTO employees
+      (id, name, title, department, group_key, english_role, bio, photo, details, name_ja, title_ja, bio_ja, details_ja, created_at, updated_at)
+      VALUES ($1, $2, $3, $4, 'board', 'PRESIDENT', $5, 'images/liu-tianquan.png', $6::jsonb, $2, $7, $8, $6::jsonb, $9, $9)`,
+    [id, presidentName, '公司社长', '取締役会', presidentBio, JSON.stringify(Array(8).fill('')), '代表取締役社長', presidentBioJa, now]);
+  }
 }
 
-const groups = new Set(['dev1', 'dev2', 'hr', 'sd3']);
+const groups = new Set(['dev1', 'dev2', 'hr', 'network', 'kagoshima', 'board', 'sales']);
 const genders = new Set(['未知', '男', '女']);
 const selectEmployees = `
   SELECT * FROM employees
@@ -207,7 +244,7 @@ function cleanEmployee(payload, current = {}) {
   const bioJa = cleanText(payload.bioJa ?? current.bioJa ?? '', '日文简介', 1000);
   const details = payload.details ?? current.details ?? Array(8).fill('');
   const detailsJa = payload.detailsJa ?? current.detailsJa ?? Array(8).fill('');
-  if (!groups.has(group)) throw Object.assign(new Error('分组必须是 dev1、dev2、hr 或 sd3。'), { status: 400 });
+  if (!groups.has(group)) throw Object.assign(new Error('员工分组无效。'), { status: 400 });
   if (!genders.has(gender)) throw Object.assign(new Error('性别必须是未知、男或女。'), { status: 400 });
   if ([details, detailsJa].some((list) => !Array.isArray(list) || list.length !== 8 || list.some((item) => typeof item !== 'string' || item.length > 1000))) {
     throw Object.assign(new Error('详细资料必须是 8 项、每项不超过 1000 个字符的文本数组。'), { status: 400 });

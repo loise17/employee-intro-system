@@ -100,7 +100,7 @@ set PORT=3001 && npm run dev
 {
   "name": "李明",
   "title": "工程师",
-  "department": "开发1组",
+  "department": "开发本部",
   "group": "dev1",
   "englishRole": "ENGINEERING",
   "bio": "负责产品开发与维护。"
@@ -115,6 +115,6 @@ set PORT=3001 && npm run dev
 }
 ```
 
-员工分组 `group` 可使用 `dev1`、`dev2`、`hr` 或 `sd3`。详细资料 `details` 是包含 8 个字符串的数组；省略时会保留现有内容，新增员工则初始化为空数组。
+员工分组 `group` 可使用 `board`（取締役会）、`dev1`（开发本部）、`dev2`（プラットフォーム開発部）、`hr`（管理部）、`network`（ネットワーク開発部）、`kagoshima`（鹿児島開発センター）或 `sales`（営業部）。详细资料 `details` 是包含 8 个字符串的数组；省略时会保留现有内容，新增员工则初始化为空数组。
 
 日语版内容使用可选字段 `nameJa`、`titleJa`、`bioJa` 和 `detailsJa`（对应数据库列 `name_ja`、`title_ja`、`bio_ja`、`details_ja`）。页面切换为日语时显示这些字段（为空则回退到中文姓名），并且日语模式下的编辑会保存到这些字段。

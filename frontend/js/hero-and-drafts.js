@@ -203,9 +203,13 @@
     groupSelect.dataset.groupSelect = '';
     groupSelect.setAttribute('aria-label', '所属分组');
     groupSelect.innerHTML = `
-      <option value="dev1">开发1组</option>
-      <option value="dev2">开发2组</option>
-      <option value="hr">人事部</option>`;
+      <option value="board">取締役会</option>
+      <option value="dev1">开发本部</option>
+      <option value="dev2">プラットフォーム開発部</option>
+      <option value="hr">管理部</option>
+      <option value="network">ネットワーク開発部</option>
+      <option value="kagoshima">鹿児島開発センター</option>
+      <option value="sales">営業部</option>`;
     groupSelect.value = peopleGroups.has(values.group) ? values.group : 'dev1';
     card.appendChild(groupSelect);
     return card;
@@ -274,7 +278,7 @@
   }
 
   function appendPersonToGroup (group) {
-    const groupNames = { dev1: '开发1组', dev2: '开发2组', hr: '人事部' };
+    const groupNames = { dev1: '开发本部', dev2: 'プラットフォーム開発部', hr: '管理部', network: 'ネットワーク開発部', kagoshima: '鹿児島開発センター', board: '取締役会', sales: '営業部' };
     appendBlankPerson({ group, department: groupNames[group] });
     saveDraftCards();
   }

@@ -43,29 +43,43 @@
     <p class="employee-search-empty" id="employee-search-empty" hidden>没有找到匹配的员工，请尝试其他关键词。</p>
     <p class="employee-data-status" id="employee-data-status" role="status" aria-live="polite">正在读取员工资料…</p>
     <div class="team-groups">
+      <section class="team-group" data-group="board">
+        <header class="team-group-heading"><h3>取締役会</h3><span>BOARD OF DIRECTORS</span></header>
+        <div class="people" data-group-people="board"></div>
+        <button class="add-people group-add-person" data-add-group="board" type="button">＋ 添加同事</button>
+      </section>
       <section class="team-group" data-group="dev1">
-        <header class="team-group-heading"><h3>开发1组</h3><span>DEVELOPMENT TEAM 01</span></header>
+        <header class="team-group-heading"><h3>开发本部</h3><span>DEVELOPMENT HQ</span></header>
         <div class="people" data-group-people="dev1">
         </div>
         <button class="add-people group-add-person" data-add-group="dev1" type="button">＋ 添加同事</button>
       </section>
       <section class="team-group" data-group="dev2">
-        <header class="team-group-heading"><h3>开发2组</h3><span>DEVELOPMENT TEAM 02</span></header>
+        <header class="team-group-heading"><h3>プラットフォーム開発部</h3><span>PLATFORM DEVELOPMENT</span></header>
         <div class="people" data-group-people="dev2">
         </div>
         <button class="add-people group-add-person" data-add-group="dev2" type="button">＋ 添加同事</button>
       </section>
       <section class="team-group" data-group="hr">
-        <header class="team-group-heading"><h3>人事部</h3><span>HUMAN RESOURCES</span></header>
+        <header class="team-group-heading"><h3>管理部</h3><span>ADMINISTRATION</span></header>
         <div class="people" data-group-people="hr">
         </div>
         <button class="add-people group-add-person" data-add-group="hr" type="button">＋ 添加同事</button>
       </section>
-      <section class="team-group" data-group="sd3">
-        <header class="team-group-heading"><h3>解决方案开发3部</h3><span>SOLUTION DEVELOPMENT 03</span></header>
-        <div class="people" data-group-people="sd3">
-        </div>
-        <button class="add-people group-add-person" data-add-group="sd3" type="button">＋ 添加同事</button>
+      <section class="team-group" data-group="network">
+        <header class="team-group-heading"><h3>ネットワーク開発部</h3><span>NETWORK DEVELOPMENT</span></header>
+        <div class="people" data-group-people="network"></div>
+        <button class="add-people group-add-person" data-add-group="network" type="button">＋ 添加同事</button>
+      </section>
+      <section class="team-group" data-group="kagoshima">
+        <header class="team-group-heading"><h3>鹿児島開発センター</h3><span>KAGOSHIMA DEVELOPMENT CENTER</span></header>
+        <div class="people" data-group-people="kagoshima"></div>
+        <button class="add-people group-add-person" data-add-group="kagoshima" type="button">＋ 添加同事</button>
+      </section>
+      <section class="team-group" data-group="sales">
+        <header class="team-group-heading"><h3>営業部</h3><span>SALES</span></header>
+        <div class="people" data-group-people="sales"></div>
+        <button class="add-people group-add-person" data-add-group="sales" type="button">＋ 添加同事</button>
       </section>
     </div>
     <div id="employee-profiles"></div>
@@ -76,13 +90,31 @@
           <p>ASK ABOUT OUR TEAM</p>
           <h2 id="employee-chat-title">🤖 AI员工助手</h2>
         </div>
-        <span>AI CHAT</span>
+        <div class="chat-heading-actions">
+          <button class="chat-history-toggle" id="chatHistoryToggle" type="button" aria-expanded="false" aria-controls="chatHistoryPanel">最近搜索</button>
+          <span>AI CHAT</span>
+        </div>
       </header>
+      <section class="chat-history-panel" id="chatHistoryPanel" aria-label="搜索记录" hidden>
+        <header><h3 id="chatHistoryTitle">搜索记录</h3><button id="chatHistoryClose" type="button" aria-label="关闭搜索记录">×</button></header>
+        <p class="chat-history-empty" id="chatHistoryEmpty">还没有搜索记录</p>
+        <ul id="chatHistoryList"></ul>
+      </section>
+      <div class="chat-suggestions" aria-label="推荐查询">
+        <span class="chat-suggestions-label">试试这样问</span>
+        <button type="button" data-chat-query="谁擅长 Java？" data-chat-query-ja="Javaが得意な人は？">谁擅长 Java？</button>
+        <button type="button" data-chat-query="谁对摄影感兴趣？" data-chat-query-ja="写真に興味がある人は？">谁对摄影感兴趣？</button>
+        <button type="button" data-chat-query="谁想学习 Python？" data-chat-query-ja="Pythonを学びたい人は？">谁想学习 Python？</button>
+        <button type="button" data-chat-query="取締役会有哪些成员？" data-chat-query-ja="取締役会のメンバーは？">取締役会有哪些成员？</button>
+      </div>
       <div class="chatbox" id="chatbox" role="log" aria-live="polite" aria-label="对话消息">
         <div id="messages"></div>
       </div>
       <form class="chat-form" id="chatForm">
-        <input type="text" id="userInput" placeholder="问关于员工的问题…（例：谁会 Java？）" autocomplete="off" aria-label="输入关于员工的问题">
+        <label class="chat-input-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+          <input type="text" id="userInput" placeholder="询问同事的技能、兴趣或派遣先，例如：谁擅长 Java？" autocomplete="off" aria-label="输入关于员工的问题">
+        </label>
         <button type="submit" id="sendMessageButton">发送</button>
       </form>
       <p class="chat-hint" id="chatStatus" aria-live="polite">可以询问团队成员、职位或技术专长。</p>
@@ -107,17 +139,89 @@
       const chatbox = document.querySelector('#chatbox');
       const button = document.querySelector('#sendMessageButton');
       const status = document.querySelector('#chatStatus');
+      const suggestions = document.querySelector('.chat-suggestions');
+      const historyToggle = document.querySelector('#chatHistoryToggle');
+      const historyPanel = document.querySelector('#chatHistoryPanel');
+      const historyClose = document.querySelector('#chatHistoryClose');
+      const historyList = document.querySelector('#chatHistoryList');
+      const historyEmpty = document.querySelector('#chatHistoryEmpty');
+      const historyTitle = document.querySelector('#chatHistoryTitle');
+      const historyKey = 'employee-ai-search-history-v1';
+      let searchHistory = [];
       const chatText = {
-        zh: { you: '你', assistant: 'AI', notice: '提示', busy: '正在查找合适的同事…', ready: '还想了解团队的什么信息？', failed: '暂时无法连接员工问答服务。', connectionError: '连接失败，请稍后再试。' },
-        ja: { you: 'あなた', assistant: 'AI', notice: 'ご案内', busy: '該当するメンバーを検索しています…', ready: 'ほかに知りたいことはありますか？', failed: '社員検索サービスに接続できません。', connectionError: '接続できませんでした。時間をおいて再度お試しください。' }
+        zh: { you: '你', assistant: 'AI', notice: '提示', busy: '正在查找合适的同事…', ready: '还想了解团队的什么信息？', failed: '暂时无法连接员工问答服务。', connectionError: '连接失败，请稍后再试。', count: (n) => `找到 ${n} 位同事`, title: '相关同事', role: '职位', department: '部门', site: '派遣先', skills: '专长', details: '查看详细资料', previous: '上一页', next: '下一页', page: (p, n) => `${p} / ${n} 页`, noMatches: '这次没有识别到具体员工。试试按技术、兴趣或部门提问。', historyToggle: '最近搜索', historyTitle: '搜索记录', historyEmpty: '还没有搜索记录', removeHistory: (q) => `删除“${q}”` },
+        ja: { you: 'あなた', assistant: 'AI', notice: 'ご案内', busy: '該当するメンバーを検索しています…', ready: 'ほかに知りたいことはありますか？', failed: '社員検索サービスに接続できません。', connectionError: '接続できませんでした。時間をおいて再度お試しください。', count: (n) => `${n} 名のメンバーが見つかりました`, title: '関連メンバー', role: '役職', department: '部署', site: '派遣先', skills: '得意分野', details: 'プロフィールを見る', previous: '前へ', next: '次へ', page: (p, n) => `${p} / ${n} ページ`, noMatches: '該当するメンバーを特定できませんでした。技術、趣味、部署を指定して質問してください。', historyToggle: '最近の検索', historyTitle: '検索履歴', historyEmpty: '検索履歴はありません', removeHistory: (q) => `「${q}」を削除` }
       };
       const currentLocale = () => document.documentElement.lang.startsWith('ja') ? 'ja' : 'zh';
       function applyChatLocale() {
+        const t = chatText[currentLocale()];
         button.textContent = currentLocale() === 'ja' ? '送信' : '发送';
+        historyToggle.textContent = t.historyToggle;
+        historyTitle.textContent = t.historyTitle;
+        historyEmpty.textContent = t.historyEmpty;
+        historyPanel.setAttribute('aria-label', t.historyTitle);
+        historyClose.setAttribute('aria-label', currentLocale() === 'ja' ? '検索履歴を閉じる' : '关闭搜索记录');
+        renderHistory();
       }
 
       window.addEventListener('locale-changed', applyChatLocale);
       applyChatLocale();
+
+      try {
+        const storedHistory = JSON.parse(localStorage.getItem(historyKey) || '[]');
+        if (Array.isArray(storedHistory)) searchHistory = storedHistory.filter((query) => typeof query === 'string').slice(0, 20);
+      } catch {}
+
+      function persistHistory() {
+        try { localStorage.setItem(historyKey, JSON.stringify(searchHistory)); } catch {}
+      }
+
+      function renderHistory() {
+        if (!historyList) return;
+        historyList.replaceChildren();
+        historyEmpty.hidden = searchHistory.length > 0;
+        searchHistory.forEach((query) => {
+          const item = document.createElement('li');
+          const repeat = document.createElement('button');
+          repeat.className = 'chat-history-query';
+          repeat.type = 'button';
+          repeat.textContent = query;
+          repeat.addEventListener('click', () => {
+            input.value = query;
+            historyPanel.hidden = true;
+            historyToggle.setAttribute('aria-expanded', 'false');
+            form.requestSubmit();
+          });
+          const remove = document.createElement('button');
+          remove.className = 'chat-history-remove';
+          remove.type = 'button';
+          remove.textContent = '×';
+          remove.setAttribute('aria-label', chatText[currentLocale()].removeHistory(query));
+          remove.addEventListener('click', () => {
+            searchHistory = searchHistory.filter((entry) => entry !== query);
+            persistHistory();
+            renderHistory();
+          });
+          item.append(repeat, remove);
+          historyList.appendChild(item);
+        });
+      }
+
+      function rememberSearch(query) {
+        searchHistory = [query, ...searchHistory.filter((entry) => entry !== query)].slice(0, 20);
+        persistHistory();
+        renderHistory();
+      }
+
+      historyToggle.addEventListener('click', () => {
+        historyPanel.hidden = !historyPanel.hidden;
+        historyToggle.setAttribute('aria-expanded', String(!historyPanel.hidden));
+      });
+      historyClose.addEventListener('click', () => {
+        historyPanel.hidden = true;
+        historyToggle.setAttribute('aria-expanded', 'false');
+      });
+      renderHistory();
 
       function addMessage(label, text, role) {
         const row = document.createElement('p');
@@ -131,6 +235,101 @@
         chatbox.scrollTop = chatbox.scrollHeight;
       }
 
+      function addEmployeeResults(employees, locale) {
+        const t = chatText[locale];
+        const list = Array.isArray(employees) ? employees : [];
+        const result = document.createElement('section');
+        result.className = 'chat-employee-results assistant-message';
+        const heading = document.createElement('header');
+        heading.className = 'chat-results-heading';
+        const title = document.createElement('h3');
+        title.textContent = t.title;
+        const count = document.createElement('span');
+        count.textContent = t.count(list.length);
+        heading.append(title, count);
+        result.appendChild(heading);
+        if (!list.length) {
+          const empty = document.createElement('p');
+          empty.className = 'chat-results-empty';
+          empty.textContent = t.noMatches;
+          result.appendChild(empty);
+        } else {
+          const pageSize = 3;
+          const pageCount = Math.ceil(list.length / pageSize);
+          let page = 0;
+          const cards = document.createElement('div');
+          cards.className = 'chat-employee-cards';
+          const controls = document.createElement('nav');
+          controls.className = 'chat-pagination';
+          const prev = document.createElement('button');
+          prev.type = 'button';
+          prev.textContent = t.previous;
+          const pageLabel = document.createElement('span');
+          const next = document.createElement('button');
+          next.type = 'button';
+          next.textContent = t.next;
+          const draw = () => {
+            cards.replaceChildren();
+            list.slice(page * pageSize, (page + 1) * pageSize).forEach((employee) => {
+              const card = document.createElement('article');
+              card.className = 'chat-employee-card';
+              const name = document.createElement('h4');
+              name.textContent = employee.name || '';
+              const role = document.createElement('p');
+              role.className = 'chat-employee-role';
+              role.textContent = [employee.title, employee.department].filter(Boolean).join(' · ');
+              card.append(name, role);
+              if (employee.bio) {
+                const bio = document.createElement('p');
+                bio.className = 'chat-employee-meta chat-employee-bio';
+                bio.textContent = employee.bio;
+                card.appendChild(bio);
+              }
+              if (employee.currentSite) {
+                const site = document.createElement('p');
+                site.className = 'chat-employee-meta';
+                site.textContent = `${t.site}：${employee.currentSite}`;
+                card.appendChild(site);
+              }
+              if (Array.isArray(employee.skills) && employee.skills.length) {
+                const skills = document.createElement('div');
+                skills.className = 'chat-employee-skills';
+                employee.skills.slice(0, 6).forEach((skill) => {
+                  const tag = document.createElement('span');
+                  tag.textContent = skill;
+                  skills.appendChild(tag);
+                });
+                card.appendChild(skills);
+              }
+              const link = document.createElement('a');
+              link.href = `#${String(employee.id || '').toLowerCase()}-profile`;
+              link.textContent = t.details;
+              link.className = 'chat-employee-link';
+              card.appendChild(link);
+              cards.appendChild(card);
+            });
+            pageLabel.textContent = t.page(page + 1, pageCount);
+            prev.disabled = page === 0;
+            next.disabled = page >= pageCount - 1;
+            controls.hidden = pageCount <= 1;
+          };
+          prev.addEventListener('click', () => { page -= 1; draw(); });
+          next.addEventListener('click', () => { page += 1; draw(); });
+          controls.append(prev, pageLabel, next);
+          result.append(cards, controls);
+          draw();
+        }
+        messages.appendChild(result);
+        chatbox.scrollTop = chatbox.scrollHeight;
+      }
+
+      suggestions.addEventListener('click', (event) => {
+        const queryButton = event.target.closest('[data-chat-query]');
+        if (!queryButton) return;
+        input.value = currentLocale() === 'ja' ? queryButton.dataset.chatQueryJa : queryButton.dataset.chatQuery;
+        form.requestSubmit();
+      });
+
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const message = input.value.trim();
@@ -139,6 +338,7 @@
         const locale = currentLocale() === 'ja' || /[\u3040-\u30ff]/.test(message) ? 'ja' : 'zh';
 
         addMessage(chatText[locale].you, message, 'user-message');
+        rememberSearch(message);
         input.value = '';
         button.disabled = true;
         status.textContent = chatText[locale].busy;
@@ -152,6 +352,7 @@
           if (!response.ok) throw new Error(data.error || chatText[locale].connectionError);
           if (typeof data.reply !== 'string') throw new Error(chatText[locale].connectionError);
           addMessage(chatText[locale].assistant, data.reply, 'assistant-message');
+          addEmployeeResults(data.employees, locale);
           status.textContent = chatText[locale].ready;
         } catch (error) {
           const errorMessage = error instanceof TypeError || error instanceof SyntaxError

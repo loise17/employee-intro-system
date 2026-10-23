@@ -10,7 +10,7 @@ router.post('/chat', async (req, res) => {
 
     const pool = req.app.locals.introPool;
     const { rows: employees } = await pool.query(`
-      SELECT name, name_ja, title, title_ja, gender, current_site, department, group_key, english_role,
+      SELECT id, name, name_ja, title, title_ja, gender, current_site, department, group_key, english_role,
              bio, bio_ja, details, details_ja, interests, skills, skill_ratings
       FROM employees
       ORDER BY department, name
@@ -32,7 +32,10 @@ router.post('/chat', async (req, res) => {
       importedSkillsByEmployee.get(key).push(record);
     }
     const departmentJa = {
-      dev1: '開発1組', dev2: '開発2組', hr: '人事部', sd3: 'ソリューション開発3部'
+      dev1: '開発本部', dev2: 'プラットフォーム開発部', hr: '管理部', network: 'ネットワーク開発部', kagoshima: '鹿児島開発センター', board: '取締役会', sales: '営業部'
+    };
+    const departmentZh = {
+      dev1: '开发本部', dev2: 'プラットフォーム開発部', hr: '管理部', network: 'ネットワーク開発部', kagoshima: '鹿児島開発センター', board: '取締役会', sales: '営業部'
     };
     const employeeInfo = employees.map((employee) => {
       const detailsZh = Array.isArray(employee.details) ? employee.details : [];
@@ -52,7 +55,8 @@ router.post('/chat', async (req, res) => {
       const skillSheet = uniqueImportedSkills.length
         ? uniqueImportedSkills.map((item) => `${item.skill_name} ${item.symbol}`).join('、')
         : '登録なし';
-      return `- 名前: ${employee.name_ja || employee.name} | 役職: ${employee.title_ja || employee.title || '未登録'} | 性別: ${gender} | 専門知識（プロフィール）: ${skills} | 技能表: ${skillSheet} | 現場: ${currentSite} | 趣味・興味: ${interests} | 部署: ${departmentJa[employee.group_key] || employee.department || '未登録'} | 紹介: ${employee.bio_ja || employee.bio || '未登録'} | 詳細: ${details.join('、') || '未登録'}`;
+      const names = employee.name_ja && employee.name_ja !== employee.name ? `${employee.name} / ${employee.name_ja}` : employee.name;
+      return `- 名前: ${names} | 役職: ${employee.title_ja || employee.title || '未登録'} | 性別: ${gender} | 専門知識（プロフィール）: ${skills} | 技能表: ${skillSheet} | 現場: ${currentSite} | 趣味・興味: ${interests} | 部署: ${departmentJa[employee.group_key] || employee.department || '未登録'} | 紹介: ${employee.bio_ja || employee.bio || '未登録'} | 詳細: ${details.join('、') || '未登録'}`;
     }).join('\n');
 
     // 调用你们公司的API
@@ -67,7 +71,7 @@ router.post('/chat', async (req, res) => {
         messages: [
           {
             role: 'user',
-            content: `あなたは人材派遣会社のHR助手です。以下の従業員情報に基づいてユーザーの質問に答えてください。\n\n従業員リスト：\n${employeeInfo}\n\n技能レベルの意味：☆＝得意で人に教えられる、○＝一人で対応できる、△＝入門レベルで支援が必要なことがある、↑＝未経験だが学びたい、技能表に記載なし＝経験・知識の登録なし。↑や記載なしを「できる」として推薦しないでください。\n\n技能に関する推薦ルール：\n- 「Javaが得意な人」なら☆を優先し、必要に応じて○も別のレベルとして示してください。\n- 「Javaを知っている人」「少しできる人」なら△以上を候補にし、各人の記号とレベルを明記してください。\n- 「Javaを学びたい人」「一緒に学べる人」なら↑の人を候補にしてください。スキルを教えられる相手も聞かれた場合は☆の人を案内してください。\n- 該当する登録がなければ、見つからないと伝えてください。\n\nユーザーの質問：${message}\n\n回答ガイドライン：\n- 「誰が〜現場にいますか」という質問の場合：\n  簡潔なリスト形式で、名前、職位、現場だけを表示してください。\n  例：\n  NTT通信プロジェクトの派遣従業員：\n  • 朱勇紅 - プロジェクトリーダー\n  • 田中太郎 - エンジニア\n\n- 「〜について教えてください」という質問の場合：\n  詳細情報（専門知識、趣味、性別など）を含めてください。\n\n- その他の質問の場合：\n  必要に応じて、名前、職位、現場の情報を含めてください。\n\n日本語で回答してください。`
+            content: `あなたは人材派遣会社のHR助手です。以下の従業員情報に基づいてユーザーの質問に答えてください。\n\n従業員リスト：\n${employeeInfo}\n\n技能レベルの意味：☆＝得意で人に教えられる、○＝一人で対応できる、△＝入門レベルで支援が必要なことがある、↑＝未経験だが学びたい、技能表に記載なし＝経験・知識の登録なし。↑や記載なしを「できる」として推薦しないでください。\n\n技能に関する推薦ルール：\n- 「Javaが得意な人」なら☆を優先し、必要に応じて○も別のレベルとして示してください。\n- 「Javaを知っている人」「少しできる人」なら△以上を候補にし、各人の記号とレベルを明記してください。\n- 「Javaを学びたい人」「一緒に学べる人」なら↑の人を候補にしてください。スキルを教えられる相手も聞かれた場合は☆の人を案内してください。\n- 該当する登録がなければ、見つからないと伝えてください。\n\nユーザーの質問：${message}\n\n回答ガイドライン：\n- 該当する従業員がいる場合、従業員リストに記載された正確な氏名を必ず本文に含めてください。名前を含めた短い要約を先に書き、役職や質問に関係する理由だけを簡潔に説明してください。\n- 詳細情報を聞かれた場合は、専門知識、趣味、性別、現場など質問に関連する情報を含めてください。\n- 回答はユーザーの質問と同じ言語で書いてください。`
           }
         ]
       })
@@ -85,9 +89,31 @@ router.post('/chat', async (req, res) => {
     if (typeof reply !== 'string' || !reply.trim()) {
       return res.status(502).json({ error: answerInJapanese ? '有効な回答を取得できませんでした。' : 'AI 没有返回有效回答。' });
     }
-    res.json({
-      reply: reply.trim()
+    const normalizedReply = reply.trim();
+    const mentionedEmployees = employees.filter((employee) =>
+      [employee.name, employee.name_ja].filter(Boolean).some((name) => normalizedReply.includes(name))
+    );
+    const employeeMatches = mentionedEmployees.map((employee) => {
+      const importedEmployeeSkills = [employee.name, employee.name_ja]
+        .filter(Boolean)
+        .flatMap((name) => importedSkillsByEmployee.get(normalizeName(name)) || []);
+      const importedByName = [...new Map(importedEmployeeSkills.map((skill) => [skill.skill_name, skill])).values()];
+      const profileSkills = Array.isArray(employee.skills)
+        ? employee.skills.map((skill) => `${employee.skill_ratings?.[skill] || ''} ${skill}`.trim())
+        : [];
+      const skillNames = [...profileSkills, ...importedByName.map((skill) => `${skill.symbol} ${skill.skill_name}`)];
+      const department = (answerInJapanese ? departmentJa : departmentZh)[employee.group_key] || employee.department || '未登记';
+      return {
+        id: employee.id,
+        name: answerInJapanese ? employee.name_ja || employee.name : employee.name,
+        title: answerInJapanese ? employee.title_ja || employee.title : employee.title || '未填写',
+        department,
+        currentSite: employee.current_site || '',
+        skills: [...new Set(skillNames)],
+        bio: answerInJapanese ? employee.bio_ja || employee.bio || '' : employee.bio || ''
+      };
     });
+    res.json({ reply: normalizedReply, employees: employeeMatches });
 
   } catch (error) {
     console.error('员工助手请求失败:', error.message);

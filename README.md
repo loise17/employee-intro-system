@@ -91,7 +91,7 @@ set PORT=3001 && npm run dev
 {
   "name": "李明",
   "title": "エンジニア",
-  "department": "開発1組",
+  "department": "開発本部",
   "group": "dev1",
   "englishRole": "ENGINEERING",
   "bio": "製品の開発と保守を担当しています。"
@@ -106,6 +106,6 @@ set PORT=3001 && npm run dev
 }
 ```
 
-社員グループ `group` には `dev1`、`dev2`、`hr`、`sd3` を指定できます。詳細プロフィール `details` は 8 個の文字列を持つ配列です。省略した場合は既存の内容が保持され、新規社員では空の配列で初期化されます。
+社員グループ `group` には `board`（取締役会）、`dev1`（開発本部）、`dev2`（プラットフォーム開発部）、`hr`（管理部）、`network`（ネットワーク開発部）、`kagoshima`（鹿児島開発センター）、`sales`（営業部）を指定できます。詳細プロフィール `details` は 8 個の文字列を持つ配列です。省略した場合は既存の内容が保持され、新規社員では空の配列で初期化されます。
 
 日本語表示用に、任意項目 `nameJa`、`titleJa`、`bioJa`、`detailsJa`（DB 列は `name_ja`、`title_ja`、`bio_ja`、`details_ja`）を使用できます。ページを日本語表示に切り替えるとこれらが表示され（空の場合は中国語の氏名に代替）、日本語表示での編集もこれらの項目に保存されます。
