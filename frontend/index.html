@@ -199,6 +199,9 @@
           remove.setAttribute('aria-label', chatText[currentLocale()].removeHistory(query));
           remove.addEventListener('click', () => {
             searchHistory = searchHistory.filter((entry) => entry !== query);
+            [...messages.querySelectorAll('.chat-turn')]
+              .filter((turn) => turn.dataset.query === query)
+              .forEach((turn) => turn.remove());
             persistHistory();
             renderHistory();
           });
@@ -223,6 +226,8 @@
       });
       renderHistory();
 
+      let activeTurn = null;
+
       function addMessage(label, text, role) {
         const row = document.createElement('p');
         row.className = `chat-message ${role}`;
@@ -231,7 +236,7 @@
         const content = document.createElement('span');
         content.textContent = text;
         row.append(speaker, content);
-        messages.appendChild(row);
+        (activeTurn || messages).appendChild(row);
         chatbox.scrollTop = chatbox.scrollHeight;
       }
 
@@ -296,7 +301,19 @@
                 skills.className = 'chat-employee-skills';
                 employee.skills.slice(0, 6).forEach((skill) => {
                   const tag = document.createElement('span');
-                  tag.textContent = skill;
+                  const ratedSkill = String(skill).match(/^([☆○△↑])\s+(.+)$/u);
+                  if (ratedSkill) {
+                    tag.classList.add('chat-employee-skill-rated');
+                    const marker = document.createElement('span');
+                    marker.className = 'chat-employee-skill-marker';
+                    marker.textContent = ratedSkill[1];
+                    const name = document.createElement('span');
+                    name.className = 'chat-employee-skill-name';
+                    name.textContent = ratedSkill[2];
+                    tag.append(marker, name);
+                  } else {
+                    tag.textContent = skill;
+                  }
                   skills.appendChild(tag);
                 });
                 card.appendChild(skills);
@@ -319,7 +336,7 @@
           result.append(cards, controls);
           draw();
         }
-        messages.appendChild(result);
+        (activeTurn || messages).appendChild(result);
         chatbox.scrollTop = chatbox.scrollHeight;
       }
 
@@ -337,6 +354,11 @@
         // 日本語の質問には、画面表示言語にかかわらず日本語で応答する。
         const locale = currentLocale() === 'ja' || /[\u3040-\u30ff]/.test(message) ? 'ja' : 'zh';
 
+        const turn = document.createElement('div');
+        turn.className = 'chat-turn';
+        turn.dataset.query = message;
+        messages.appendChild(turn);
+        activeTurn = turn;
         addMessage(chatText[locale].you, message, 'user-message');
         rememberSearch(message);
         input.value = '';
@@ -361,6 +383,7 @@
           addMessage(chatText[locale].notice, errorMessage, 'assistant-message');
           status.textContent = chatText[locale].failed;
         } finally {
+          if (activeTurn === turn) activeTurn = null;
           button.disabled = false;
           input.focus();
         }
