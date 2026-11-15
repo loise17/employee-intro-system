@@ -153,6 +153,23 @@
         ja: { you: 'あなた', assistant: 'AI', notice: 'ご案内', busy: '該当するメンバーを検索しています…', ready: 'ほかに知りたいことはありますか？', failed: '社員検索サービスに接続できません。', connectionError: '接続できませんでした。時間をおいて再度お試しください。', count: (n) => `${n} 名のメンバーが見つかりました`, title: '関連メンバー', role: '役職', department: '部署', site: '派遣先', skills: '得意分野', details: 'プロフィールを見る', previous: '前へ', next: '次へ', page: (p, n) => `${p} / ${n} ページ`, noMatches: '該当するメンバーを特定できませんでした。技術、趣味、部署を指定して質問してください。', historyToggle: '最近の検索', historyTitle: '検索履歴', historyEmpty: '検索履歴はありません', removeHistory: (q) => `「${q}」を削除` }
       };
       const currentLocale = () => document.documentElement.lang.startsWith('ja') ? 'ja' : 'zh';
+
+      document.addEventListener('click', (event) => {
+        const chatProfileLink = event.target.closest('.chat-employee-link');
+        if (chatProfileLink) {
+          event.preventDefault();
+          const targetId = decodeURIComponent(chatProfileLink.hash.slice(1));
+          document.getElementById(targetId)?.classList.add('chat-profile-open');
+          return;
+        }
+
+        const profileClose = event.target.closest('.profile-close');
+        const chatProfile = profileClose?.closest('.profile-detail.chat-profile-open');
+        if (!chatProfile) return;
+        event.preventDefault();
+        chatProfile.classList.remove('chat-profile-open');
+      });
+
       function applyChatLocale() {
         const t = chatText[currentLocale()];
         button.textContent = currentLocale() === 'ja' ? '送信' : '发送';

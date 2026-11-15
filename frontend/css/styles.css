@@ -582,7 +582,8 @@ h1 span+span b {
   backdrop-filter: blur(12px);
 }
 
-.profile-detail:target {
+.profile-detail:target,
+.profile-detail.chat-profile-open {
   display: grid;
   place-items: center;
   box-shadow: none;
@@ -826,7 +827,8 @@ h1 span+span b {
 
 @media (max-width: 680px) {
   .profile-detail { padding: 12px; }
-  .profile-detail:target { place-items: start center; }
+  .profile-detail:target,
+  .profile-detail.chat-profile-open { place-items: start center; }
   .profile-popup { width: 100%; padding: 22px 16px; border-radius: 18px; }
   .profile-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 10px; }
   .profile-identity { grid-column: 1; grid-row: auto; width: min(300px, 100%); margin: auto; }
