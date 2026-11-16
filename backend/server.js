@@ -111,8 +111,9 @@ async function initializeDatabase() {
   const now = new Date().toISOString();
   const seeds = [
     ['EMP001', '朱勇红', '部长', '开发本部', 'dev1', 'PRODUCT & STRATEGY', '连接用户需求与产品方向，推动团队把复杂问题转化为简单、可靠的解决方案。', 'images/zhu-yonghong.jpg', ['Java', 'Spring Boot', 'Docker']],
-    ['EMP002', '张媛媛', '技术负责人', 'プラットフォーム開発部', 'dev2', 'ENGINEERING', '负责系统架构与工程质量，关注安全、性能以及可以长期演进的技术基础。', '', []],
-    ['EMP003', '廖材美', '人事部经理', '管理部', 'hr', 'HR MANAGER', '负责员工招聘、人才培养与组织沟通，关注员工成长和团队协作，为公司的持续发展提供可靠的人才支持。', '', []]
+    ['EMP002', '金世云', '项目负责人', 'プラットフォーム開発部', 'dev2', 'PROJECT LEAD', '负责系统架构与工程质量，关注安全、性能以及可以长期演进的技术基础。', '', []],
+    ['EMP003', '廖材美', '人事部经理', '管理部', 'hr', 'HR MANAGER', '负责员工招聘、人才培养与组织沟通，关注员工成长和团队协作，为公司的持续发展提供可靠的人才支持。', '', []],
+    ['EMP004', '汤寿禄', '技术负责人', 'ネットワーク開発部', 'network', 'NETWORK ENGINEERING LEAD', '', '', []]
   ];
   const client = await database.connect();
   try {
@@ -129,6 +130,77 @@ async function initializeDatabase() {
   } finally {
     client.release();
   }
+  }
+
+  await database.query(`UPDATE employees
+    SET name = '金世云', name_ja = '金世云', title = '项目负责人',
+        title_ja = 'プロジェクト責任者', english_role = 'PROJECT LEAD', updated_at = $1
+    WHERE id = 'EMP002' AND name = '张媛媛'`, [new Date().toISOString()]);
+
+  const networkLeadName = '汤寿禄';
+  const { rows: [networkLead] } = await database.query(
+    'SELECT id FROM employees WHERE name = $1 OR name_ja = $1 LIMIT 1',
+    [networkLeadName]
+  );
+  if (networkLead) {
+    await database.query(`UPDATE employees
+      SET name = $1, name_ja = $1, title = '技术负责人', title_ja = '技術責任者',
+          department = 'ネットワーク開発部', group_key = 'network',
+          english_role = 'NETWORK ENGINEERING LEAD', updated_at = $2
+      WHERE id = $3`, [networkLeadName, new Date().toISOString(), networkLead.id]);
+  } else {
+    const { rows: [{ next: nextNumber }] } = await database.query("SELECT COALESCE(MAX(SUBSTRING(id FROM 4)::integer), 0) + 1 AS next FROM employees WHERE id ~ '^EMP[0-9]+$'");
+    const id = `EMP${String(nextNumber).padStart(3, '0')}`;
+    const now = new Date().toISOString();
+    await database.query(`INSERT INTO employees
+      (id, name, title, department, group_key, english_role, name_ja, title_ja, details, details_ja, created_at, updated_at)
+      VALUES ($1, $2, '技术负责人', 'ネットワーク開発部', 'network', 'NETWORK ENGINEERING LEAD', $2, '技術責任者', $3::jsonb, $3::jsonb, $4, $4)`,
+    [id, networkLeadName, JSON.stringify(Array(8).fill('')), now]);
+  }
+
+  const staffName = '张瑞';
+  const { rows: [existingStaff] } = await database.query(
+    'SELECT id FROM employees WHERE name = $1 OR name_ja = $1 LIMIT 1',
+    [staffName]
+  );
+  if (!existingStaff) {
+    const { rows: [{ next: nextNumber }] } = await database.query("SELECT COALESCE(MAX(SUBSTRING(id FROM 4)::integer), 0) + 1 AS next FROM employees WHERE id ~ '^EMP[0-9]+$'");
+    const id = `EMP${String(nextNumber).padStart(3, '0')}`;
+    const now = new Date().toISOString();
+    const details = [
+      '擅长整理问题、编写清晰易维护的代码。',
+      '不喜欢没有明确计划的临时变更。',
+      '喜欢散步、摄影和学习新技术。',
+      '希望参与开发让用户使用起来更轻松的系统。',
+      '拉面',
+      '',
+      '一台轻便的相机',
+      '尝试新的开发工具和自动化方法。'
+    ];
+    const detailsJa = [
+      '課題を整理し、読みやすく保守しやすいコードを書くことが得意です。',
+      '明確な計画のない急な変更は苦手です。',
+      '散歩や写真撮影、新しい技術の学習が好きです。',
+      'ユーザーにとって使いやすいシステムの開発に携わりたいです。',
+      'ラーメン',
+      '',
+      '軽量なカメラ',
+      '新しい開発ツールや自動化の方法を試してみたいです。'
+    ];
+    await database.query(`INSERT INTO employees
+      (id, name, title, department, group_key, english_role, bio, bio_ja,
+       name_ja, title_ja, details, details_ja, created_at, updated_at)
+      VALUES ($1, $2, '社员', 'ネットワーク開発部', 'network', 'MEMBER',
+       $3, $4, $2, '社員', $5::jsonb, $6::jsonb, $7, $7)`,
+    [
+      id,
+      staffName,
+      '负责网络开发相关功能的实现与维护，重视沟通协作和代码质量。',
+      'ネットワーク開発に関する機能の実装と保守を担当し、連携とコード品質を大切にしています。',
+      JSON.stringify(details),
+      JSON.stringify(detailsJa),
+      now
+    ]);
   }
 
   const hrBio = '负责员工招聘、人才培养与组织沟通，关注员工成长和团队协作，为公司的持续发展提供可靠的人才支持。';
