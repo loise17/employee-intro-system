@@ -25,8 +25,8 @@
   ]);
   const reverseTranslations = new Map([...translations].map(([zh, ja]) => [ja, zh]));
   const placeholders = {
-    zh: { employee: '检索员工姓名、职位或部门', skill: '搜索技术，例如 Java、React…', custom: '添加其他技术，例如 Rust', chat: '询问同事的技能、兴趣或派遣先，例如：谁擅长 Java？' },
-    ja: { employee: '氏名・役職・部署を検索', skill: '技術を検索（Java、React など）', custom: 'その他の技術を追加（Rust など）', chat: '技術・趣味・派遣先を質問（例：Javaが得意な人は？）' }
+    zh: { employee: '检索员工姓名、职位、部门或兴趣', skill: '搜索技术，例如 Java、React…', custom: '添加其他技术，例如 Rust', chat: '询问同事的技能、兴趣或派遣先，例如：谁擅长 Java？' },
+    ja: { employee: '氏名・役職・部署・趣味を検索', skill: '技術を検索（Java、React など）', custom: 'その他の技術を追加（Rust など）', chat: '技術・趣味・派遣先を質問（例：Javaが得意な人は？）' }
   };
 
   function translateTextNodes(root, dictionary) {

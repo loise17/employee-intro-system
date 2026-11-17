@@ -284,6 +284,40 @@ async function initializeDatabase() {
         bio_ja = COALESCE(NULLIF(bio_ja, ''), $1)
     WHERE name = '廖材美' AND (name_ja = '' OR title_ja = '' OR bio_ja = '')`, [hrBioJa]);
 
+  const hrStaffName = '吴姝';
+  const { rows: [hrStaff] } = await database.query(
+    'SELECT id, details, details_ja FROM employees WHERE name = $1 OR name_ja = $1 LIMIT 1',
+    [hrStaffName]
+  );
+  if (hrStaff) {
+    const appendKuromi = (values) => {
+      const details = Array.isArray(values) ? [...values] : Array(8).fill('');
+      const likes = String(details[0] || '');
+      if (!likes.includes('クロミ')) details[0] = likes ? `${likes}、クロミ` : 'クロミ';
+      return details;
+    };
+    await database.query(`UPDATE employees
+      SET name = $1, name_ja = $1, title = '社员', title_ja = '社員',
+          department = '管理部', group_key = 'hr', english_role = 'MEMBER',
+          details = $2::jsonb, details_ja = $3::jsonb, updated_at = $4
+      WHERE id = $5`, [
+      hrStaffName,
+      JSON.stringify(appendKuromi(hrStaff.details)),
+      JSON.stringify(appendKuromi(hrStaff.details_ja)),
+      new Date().toISOString(),
+      hrStaff.id
+    ]);
+  } else {
+    const { rows: [{ next: nextNumber }] } = await database.query("SELECT COALESCE(MAX(SUBSTRING(id FROM 4)::integer), 0) + 1 AS next FROM employees WHERE id ~ '^EMP[0-9]+$'");
+    const id = `EMP${String(nextNumber).padStart(3, '0')}`;
+    const now = new Date().toISOString();
+    const details = ['クロミ', '', '', '', '', '', '', ''];
+    await database.query(`INSERT INTO employees
+      (id, name, title, department, group_key, english_role, name_ja, title_ja, details, details_ja, created_at, updated_at)
+      VALUES ($1, $2, '社员', '管理部', 'hr', 'MEMBER', $2, '社員', $3::jsonb, $3::jsonb, $4, $4)`,
+    [id, hrStaffName, JSON.stringify(details), now]);
+  }
+
   const presidentName = '刘天泉';
   const presidentBio = '作为公司社长，刘天泉重视以人为本与长期发展，带领团队持续提升服务品质，并推动公司与员工共同成长。';
   const presidentBioJa = '会社の代表として、人を大切にする経営と長期的な成長を重視。チームとともにサービス品質を高め、社員と会社が共に成長できる環境づくりに取り組んでいます。';

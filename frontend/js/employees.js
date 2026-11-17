@@ -55,6 +55,11 @@
     const card = document.createElement('article');
     card.className = 'person blank-person';
     card.dataset.employeeId = employee.id;
+    card.dataset.searchInterest = [
+      employee.details?.[0], employee.detailsJa?.[0],
+      employee.details?.[2], employee.detailsJa?.[2],
+      ...(Array.isArray(employee.interests) ? employee.interests : [])
+    ].filter(Boolean).join(' ');
     const portrait = document.createElement('div');
     portrait.className = 'portrait';
     portrait.style.setProperty('--portrait', portraitGradients[employee.group] || portraitGradients.dev1);
