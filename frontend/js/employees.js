@@ -4,8 +4,8 @@
   const portraitGradients = { dev1: 'linear-gradient(135deg,#5365dd,#202c53)', dev2: 'linear-gradient(135deg,#36c7b4,#3168db)', hr: 'linear-gradient(135deg,#ffb33f,#e94d82)', network: 'linear-gradient(135deg,#00a6a6,#174a72)', kagoshima: 'linear-gradient(135deg,#4c9a78,#264e61)', board: 'linear-gradient(135deg,#b08d57,#463b2c)', sales: 'linear-gradient(135deg,#ef8b55,#a84862)' };
   const isJa = () => document.documentElement.lang.startsWith('ja');
   const uiText = {
-    zh: { department: '部门 / 职能', name: '姓名', title: '职位', bio: '个人简介', link: '查看详细资料 →', group: '所属分组', close: '关闭', noPhoto: '暂无照片', empty: '目前没有员工', newEmployee: '新员工', deleteEmployee: '删除员工', confirmDelete: (n) => `确定删除 ${n}？此操作不可撤销。`, confirmDeleteYes: '确认删除', confirmDeleteNo: '取消', deleted: (n) => `${n} 已删除`, deleteFail: (m) => `删除失败：${m}`, deleteSkillWarning: '员工已删除，但技能库清理失败。', eyebrow: 'MY EXPERTISE', skillTitle: '我的专长', editSkills: '修改专长', skillIntro: (n) => `为 ${n} 选择擅长或常用的技术，保存后会同步到员工数据库。`, skillSearchPh: '搜索技术，例如 Java、React…', skillSearch: '搜索技术', skillOptions: '技术选项', skillNoMatch: '没有匹配的技术，可以在下面添加。', skillCustomPh: '添加其他技术，例如 Rust', skillCustom: '添加其他技术', skillAdd: '＋ 添加技术', skillLoading: '正在读取专长…', skillClear: '清空', skillSave: '保存专长', skillCount: (c) => `已选择 ${c} 项专长`, skillNone: '尚未选择专长', skillLoadFail: (m) => `读取失败：${m}`, skillAdded: (k) => `已添加 ${k}，点击"保存专长"完成保存`, skillCleared: '已清空选择，点击"保存专长"完成保存', skillSaving: '正在保存…', skillSaved: (c) => `已保存 ${c} 项专长`, ratedSkills: '技能熟练度', skillLegend: '☆ 得意　○ 可独立完成　△ 需要协助　↑ 未经验但感兴趣　空白：未登记', ratedSkillsEmpty: '暂无已登记的技能等级', createDone: '员工记录已创建。点击卡片文字即可编辑，修改会保存到数据库。', createFail: (m) => `创建失败：${m}`, loaded: (c) => `已从数据库读取 ${c} 位员工`, loadFail: (m) => `员工资料读取失败：${m}。请启动后端服务。`, reqFail: '请求失败', saveFail: (m) => `保存に失敗しました：${m}` },
-    ja: { department: '部署 / 役割', name: '氏名', title: '役職', bio: '自己紹介', link: 'プロフィールを見る →', group: '所属グループ', close: '閉じる', noPhoto: '写真なし', empty: '所属メンバーなし', newEmployee: '新メンバー', deleteEmployee: 'メンバーを削除', confirmDelete: (n) => `${n} さんを削除しますか？この操作は取り消せません。`, confirmDeleteYes: '削除する', confirmDeleteNo: 'キャンセル', deleted: (n) => `${n} さんを削除しました`, deleteFail: (m) => `削除に失敗しました：${m}`, deleteSkillWarning: 'メンバーは削除されましたが、スキル情報を削除できませんでした。', eyebrow: 'MY EXPERTISE', skillTitle: '得意分野', editSkills: '得意分野を編集', skillIntro: (n) => `${n} さんの得意な技術や普段よく使う技術を選択してください。保存するとデータベースに反映されます。`, skillSearchPh: '技術を検索（例：Java、React）…', skillSearch: '技術を検索', skillOptions: '技術の選択肢', skillNoMatch: '一致する技術がありません。下から追加できます。', skillCustomPh: 'その他の技術を追加（例：Rust）', skillCustom: 'その他の技術を追加', skillAdd: '＋ 技術を追加', skillLoading: '得意分野を読み込み中…', skillClear: 'クリア', skillSave: '得意分野を保存', skillCount: (c) => `${c} 件の得意分野を選択中`, skillNone: '得意分野は未選択です', skillLoadFail: (m) => `読み込みに失敗しました：${m}`, skillAdded: (k) => `${k} を追加しました。「得意分野を保存」を押して保存してください`, skillCleared: '選択をクリアしました。「得意分野を保存」を押して保存してください', skillSaving: '保存中…', skillSaved: (c) => `${c} 件の得意分野を保存しました`, ratedSkills: 'スキルレベル', skillLegend: '☆ 得意　○ 一人で対応可能　△ 支援が必要　↑ 未経験だが興味あり　空欄：未登録', ratedSkillsEmpty: '登録されたスキルレベルはありません', saveFail: (m) => `保存に失敗しました：${m}`, createDone: 'メンバーを作成しました。カードの文字をクリックして編集でき、変更はデータベースに保存されます。', createFail: (m) => `作成に失敗しました：${m}`, loaded: (c) => `データベースから ${c} 名のメンバーを読み込みました`, loadFail: (m) => `メンバー情報の読み込みに失敗しました：${m}。バックエンドを起動してください。`, reqFail: 'リクエストに失敗しました' }
+    zh: { department: '部门 / 职能', name: '姓名', title: '职位', bio: '个人简介', link: '查看详细资料 →', group: '所属分组', close: '关闭', noPhoto: '暂无照片', photoUpload: '点击上传头像', photoUploading: '正在上传头像…', photoSaved: (n) => `${n} 的头像已更新`, empty: '目前没有员工', newEmployee: '新员工', deleteEmployee: '删除员工', confirmDelete: (n) => `确定删除 ${n}？此操作不可撤销。`, confirmDeleteYes: '确认删除', confirmDeleteNo: '取消', deleted: (n) => `${n} 已删除`, deleteFail: (m) => `删除失败：${m}`, deleteSkillWarning: '员工已删除，但技能库清理失败。', eyebrow: 'MY EXPERTISE', skillTitle: '我的专长', editSkills: '修改专长', skillIntro: (n) => `为 ${n} 选择擅长或常用的技术，保存后会同步到员工数据库。`, skillSearchPh: '搜索技术，例如 Java、React…', skillSearch: '搜索技术', skillOptions: '技术选项', skillNoMatch: '没有匹配的技术，可以在下面添加。', skillCustomPh: '添加其他技术，例如 Rust', skillCustom: '添加其他技术', skillAdd: '＋ 添加技术', skillLoading: '正在读取专长…', skillClear: '清空', skillSave: '保存专长', skillCount: (c) => `已选择 ${c} 项专长`, skillNone: '尚未选择专长', skillLoadFail: (m) => `读取失败：${m}`, skillAdded: (k) => `已添加 ${k}，点击"保存专长"完成保存`, skillCleared: '已清空选择，点击"保存专长"完成保存', skillSaving: '正在保存…', skillSaved: (c) => `已保存 ${c} 项专长`, ratedSkills: '技能熟练度', skillLegend: '☆ 得意　○ 可独立完成　△ 需要协助　↑ 未经验但感兴趣　空白：未登记', ratedSkillsEmpty: '暂无已登记的技能等级', createDone: '员工记录已创建。点击卡片文字即可编辑，修改会保存到数据库。', createFail: (m) => `创建失败：${m}`, loaded: (c) => `已从数据库读取 ${c} 位员工`, loadFail: (m) => `员工资料读取失败：${m}。请启动后端服务。`, reqFail: '请求失败', saveFail: (m) => `保存に失敗しました：${m}` },
+    ja: { department: '部署 / 役割', name: '氏名', title: '役職', bio: '自己紹介', link: 'プロフィールを見る →', group: '所属グループ', close: '閉じる', noPhoto: '写真なし', photoUpload: 'クリックして写真を変更', photoUploading: '写真をアップロード中…', photoSaved: (n) => `${n} さんの写真を更新しました`, empty: '所属メンバーなし', newEmployee: '新メンバー', deleteEmployee: 'メンバーを削除', confirmDelete: (n) => `${n} さんを削除しますか？この操作は取り消せません。`, confirmDeleteYes: '削除する', confirmDeleteNo: 'キャンセル', deleted: (n) => `${n} さんを削除しました`, deleteFail: (m) => `削除に失敗しました：${m}`, deleteSkillWarning: 'メンバーは削除されましたが、スキル情報を削除できませんでした。', eyebrow: 'MY EXPERTISE', skillTitle: '得意分野', editSkills: '得意分野を編集', skillIntro: (n) => `${n} さんの得意な技術や普段よく使う技術を選択してください。保存するとデータベースに反映されます。`, skillSearchPh: '技術を検索（例：Java、React）…', skillSearch: '技術を検索', skillOptions: '技術の選択肢', skillNoMatch: '一致する技術がありません。下から追加できます。', skillCustomPh: 'その他の技術を追加（例：Rust）', skillCustom: 'その他の技術を追加', skillAdd: '＋ 技術を追加', skillLoading: '得意分野を読み込み中…', skillClear: 'クリア', skillSave: '得意分野を保存', skillCount: (c) => `${c} 件の得意分野を選択中`, skillNone: '得意分野は未選択です', skillLoadFail: (m) => `読み込みに失敗しました：${m}`, skillAdded: (k) => `${k} を追加しました。「得意分野を保存」を押して保存してください`, skillCleared: '選択をクリアしました。「得意分野を保存」を押して保存してください', skillSaving: '保存中…', skillSaved: (c) => `${c} 件の得意分野を保存しました`, ratedSkills: 'スキルレベル', skillLegend: '☆ 得意　○ 一人で対応可能　△ 支援が必要　↑ 未経験だが興味あり　空欄：未登録', ratedSkillsEmpty: '登録されたスキルレベルはありません', saveFail: (m) => `保存に失敗しました：${m}`, createDone: 'メンバーを作成しました。カードの文字をクリックして編集でき、変更はデータベースに保存されます。', createFail: (m) => `作成に失敗しました：${m}`, loaded: (c) => `データベースから ${c} 名のメンバーを読み込みました`, loadFail: (m) => `メンバー情報の読み込みに失敗しました：${m}。バックエンドを起動してください。`, reqFail: 'リクエストに失敗しました' }
   };
   const ui = () => uiText[isJa() ? 'ja' : 'zh'];
   const localName = (employee) => (isJa() ? employee.nameJa || employee.name : employee.name);
@@ -66,6 +66,17 @@
     } else {
       portrait.textContent = localName(employee).slice(0, 1) || ui().newEmployee.slice(0, 1);
     }
+    portrait.dataset.photoUpload = '';
+    portrait.dataset.photoLabel = ui().photoUpload;
+    portrait.setAttribute('role', 'button');
+    portrait.tabIndex = 0;
+    portrait.setAttribute('aria-label', `${localName(employee)}：${ui().photoUpload}`);
+    const photoInput = document.createElement('input');
+    photoInput.type = 'file';
+    photoInput.accept = '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';
+    photoInput.hidden = true;
+    photoInput.dataset.photoUploadInput = '';
+    portrait.appendChild(photoInput);
     card.append(portrait, editable('small', 'englishRole', employee.englishRole, ui().department));
     const heading = document.createElement('h3');
     heading.append(editable('span', 'name', localName(employee), ui().name), document.createTextNode(' · '), editable('span', 'title', localTitle(employee), ui().title));
@@ -413,6 +424,54 @@
     }
   }
 
+  async function uploadEmployeePhoto(employeeId, file, input) {
+    const formData = new FormData();
+    formData.append('photo', file);
+    input.disabled = true;
+    input.closest('.portrait')?.setAttribute('aria-disabled', 'true');
+    setStatus(ui().photoUploading);
+    try {
+      const updated = await requestJson(`/api/v1/employees/${employeeId}/photo`, {
+        method: 'POST',
+        body: formData
+      });
+      employees = employees.map((employee) => employee.id === employeeId ? updated : employee);
+
+      const card = [...document.querySelectorAll('.person[data-employee-id]')]
+        .find((item) => item.dataset.employeeId === employeeId);
+      const cardPortrait = card?.querySelector('.portrait');
+      if (cardPortrait) {
+        const image = document.createElement('img');
+        image.src = updated.photo;
+        image.alt = localName(updated);
+        const picker = cardPortrait.querySelector('[data-photo-upload-input]');
+        cardPortrait.replaceChildren(image, picker);
+      }
+
+      const profile = [...profiles.querySelectorAll('[data-profile-id]')]
+        .find((item) => item.dataset.profileId === employeeId);
+      const profilePhoto = profile?.querySelector('.profile-photo');
+      if (profilePhoto) {
+        let image = profilePhoto.querySelector('img');
+        if (!image) {
+          image = document.createElement('img');
+          profilePhoto.querySelector('.empty-portrait')?.remove();
+          profilePhoto.classList.remove('no-photo');
+          profilePhoto.insertBefore(image, profilePhoto.querySelector('.photo-name'));
+        }
+        image.src = updated.photo;
+        image.alt = localName(updated);
+      }
+      setStatus(ui().photoSaved(localName(updated)));
+    } catch (error) {
+      setStatus(ui().saveFail(error.message));
+    } finally {
+      input.disabled = false;
+      input.value = '';
+      input.closest('.portrait')?.removeAttribute('aria-disabled');
+    }
+  }
+
   profiles.addEventListener('change', (event) => {
     const section = event.target.closest('[data-skill-employee-id]');
     if (!section) return;
@@ -482,6 +541,13 @@
   });
 
   document.querySelector('.team').addEventListener('change', (event) => {
+    const photoInput = event.target.closest('[data-photo-upload-input]');
+    if (photoInput) {
+      const file = photoInput.files?.[0];
+      const employeeId = photoInput.closest('[data-employee-id]')?.dataset.employeeId;
+      if (file && employeeId) void uploadEmployeePhoto(employeeId, file, photoInput);
+      return;
+    }
     const card = event.target.closest('[data-employee-id]');
     const profile = event.target.closest('[data-profile-id]');
     const id = card?.dataset.employeeId || profile?.dataset.profileId;
@@ -489,6 +555,12 @@
   });
 
   document.querySelector('.team').addEventListener('click', async (event) => {
+    if (event.target.matches('[data-photo-upload-input]')) return;
+    const portrait = event.target.closest('.portrait[data-photo-upload]');
+    if (portrait) {
+      portrait.querySelector('[data-photo-upload-input]')?.click();
+      return;
+    }
     const profile = event.target.closest('[data-profile-id]');
     if (!profile) return;
     const id = profile.dataset.profileId;
@@ -521,6 +593,13 @@
       setStatus(ui().deleteFail(error.message));
       confirmButton.disabled = false;
     }
+  });
+
+  document.querySelector('.team').addEventListener('keydown', (event) => {
+    const portrait = event.target.closest('.portrait[data-photo-upload]');
+    if (!portrait || !['Enter', ' '].includes(event.key)) return;
+    event.preventDefault();
+    portrait.querySelector('[data-photo-upload-input]')?.click();
   });
 
   document.querySelectorAll('[data-add-group]').forEach((button) => {

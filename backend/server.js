@@ -1,8 +1,10 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { Pool } = require('pg');
 const express = require('express');
+const multer = require('multer');
 const XLSX = require('xlsx');
 const skillRoutes = require('./routes/skillRoutes');
 const import9masRoutes = require('./routes/import9masRoutes');
@@ -10,6 +12,7 @@ const aiChatRoutes = require('./routes/aiChat');
 
 const root = __dirname;
 const frontendRoot = path.resolve(__dirname, '..', 'frontend');
+const employeePhotosRoot = path.join(root, 'uploads', 'employees');
 const app = express();
 app.use(express.json({ limit: '16kb' }));
 app.get('/admin', (_req, res) => res.sendFile(path.join(root, 'admin.html')));
@@ -56,6 +59,39 @@ app.locals.dbPool = skillDatabase;
 app.use('/api/admin', skillRoutes);
 app.use('/api/admin', import9masRoutes);
 app.use('/api/ai', aiChatRoutes);
+const avatarUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+app.post('/api/v1/employees/:id/photo', (request, response) => {
+  avatarUpload.single('photo')(request, response, async (uploadError) => {
+    if (uploadError) return sendJson(response, uploadError.code === 'LIMIT_FILE_SIZE' ? 413 : 400, { error: uploadError.code === 'LIMIT_FILE_SIZE' ? '图片不能超过 5 MB。' : '图片上传失败。' });
+    try {
+      if (!/^EMP\d+$/i.test(request.params.id)) return sendJson(response, 400, { error: '员工编号无效。' });
+      if (!request.file) return sendJson(response, 400, { error: '请选择要上传的图片。' });
+      const buffer = request.file.buffer;
+      let extension;
+      if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) extension = 'jpg';
+      else if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) extension = 'png';
+      else if (buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') extension = 'webp';
+      else return sendJson(response, 400, { error: '仅支持 JPG、PNG 或 WebP 图片。' });
+
+      const id = request.params.id.toUpperCase();
+      const { rows: [current] } = await database.query(selectEmployee, [id]);
+      if (!current) return sendJson(response, 404, { error: '没有找到该员工。' });
+      await fs.promises.mkdir(employeePhotosRoot, { recursive: true });
+      const filename = `${id}-${crypto.randomUUID()}.${extension}`;
+      await fs.promises.writeFile(path.join(employeePhotosRoot, filename), buffer, { flag: 'wx' });
+      try {
+        const photo = `/uploads/employees/${filename}`;
+        const { rows: [updated] } = await database.query('UPDATE employees SET photo = $1, updated_at = $2 WHERE id = $3 RETURNING *', [photo, new Date().toISOString(), id]);
+        sendJson(response, 200, employeeFromRow(updated));
+      } catch (error) {
+        await fs.promises.unlink(path.join(employeePhotosRoot, filename)).catch(() => {});
+        throw error;
+      }
+    } catch (error) {
+      sendJson(response, error.status || 500, { error: error.message || '头像保存失败。' });
+    }
+  });
+});
 const port = Number(process.env.PORT || 3001);
 const databaseConfig = process.env.DATABASE_URL
   ? { connectionString: process.env.DATABASE_URL }
@@ -435,6 +471,21 @@ async function handleSkills(request, response, id) {
 }
 
 function serveStatic(request, response, url) {
+  const uploadedPhoto = url.pathname.match(/^\/uploads\/employees\/([A-Za-z0-9-]+\.(?:jpg|png|webp))$/i);
+  if (uploadedPhoto) {
+    const photoPath = path.join(employeePhotosRoot, uploadedPhoto[1]);
+    fs.readFile(photoPath, (error, content) => {
+      if (error) {
+        response.writeHead(404);
+        return response.end('Not found');
+      }
+      const extension = path.extname(photoPath).toLowerCase();
+      const types = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+      response.writeHead(200, { 'Content-Type': types[extension], 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+      response.end(content);
+    });
+    return;
+  }
   const requested = url.pathname === '/' ? '/index.html' : url.pathname;
   let filePath;
   try {

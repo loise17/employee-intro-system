@@ -37,7 +37,11 @@ router.post('/chat', async (req, res) => {
     const departmentZh = {
       dev1: '开发本部', dev2: 'プラットフォーム開発部', hr: '管理部', network: 'ネットワーク開発部', kagoshima: '鹿児島開発センター', board: '取締役会', sales: '営業部'
     };
-    const employeeInfo = employees.map((employee) => {
+    const singingTerms = /唱歌|歌唱|歌う|歌|卡拉[\s-]*ok|カラオケ|karaoke|karaok|sing(?:ing)?/iu;
+    const negativePreferenceQuery = /不喜欢|不喜歡|讨厌|討厭|不感兴趣|不感興趣|嫌い|苦手|dislike|hate|not\s+interested/iu.test(message);
+    const positivePreferenceQuery = /喜欢|喜歡|感兴趣|感興趣|兴趣|興趣|爱好|愛好|好き|趣味|like|interest|hobby|enjoy/iu.test(message);
+    const isSingingPreferenceQuery = positivePreferenceQuery && !negativePreferenceQuery && singingTerms.test(message);
+    const employeeInfoRows = employees.map((employee) => {
       const detailsZh = Array.isArray(employee.details) ? employee.details : [];
       const detailsJa = Array.isArray(employee.details_ja) ? employee.details_ja : [];
       const skills = Array.isArray(employee.skills) && employee.skills.length
@@ -59,8 +63,11 @@ router.post('/chat', async (req, res) => {
       ];
       const details = detailLabels
         .map((label, index) => {
-          const value = detailsJa[index] || detailsZh[index];
-          return value ? `${label}: ${value}` : '';
+          const values = [
+            detailsZh[index] ? `中文: ${detailsZh[index]}` : '',
+            detailsJa[index] ? `日本語: ${detailsJa[index]}` : ''
+          ].filter(Boolean);
+          return values.length ? `${label}: ${values.join(' / ')}` : '';
         })
         .filter(Boolean);
       const importedEmployeeSkills = [employee.name, employee.name_ja]
@@ -71,8 +78,22 @@ router.post('/chat', async (req, res) => {
         ? uniqueImportedSkills.map((item) => `${item.skill_name} ${item.symbol}`).join('、')
         : '登録なし';
       const names = employee.name_ja && employee.name_ja !== employee.name ? `${employee.name} / ${employee.name_ja}` : employee.name;
-      return `- 名前: ${names} | 役職: ${employee.title_ja || employee.title || '未登録'} | 性別: ${gender} | 専門知識（プロフィール）: ${skills} | 技能表: ${skillSheet} | 現場: ${currentSite} | 趣味・興味: ${interests} | 部署: ${departmentJa[employee.group_key] || employee.department || '未登録'} | 紹介: ${employee.bio_ja || employee.bio || '未登録'} | 詳細: ${details.join('、') || '未登録'}`;
-    }).join('\n');
+      const positivePreferenceText = [detailsZh[0], detailsJa[0], detailsZh[2], detailsJa[2], importedInterests]
+        .filter(Boolean)
+        .join(' ');
+      const negativePreferenceText = [detailsZh[1], detailsJa[1]].filter(Boolean).join(' ');
+      const normalizePreferenceText = (value) => String(value || '').normalize('NFKC').toLocaleLowerCase();
+      return {
+        employee,
+        positiveSingingMatch: singingTerms.test(normalizePreferenceText(positivePreferenceText)),
+        negativeSingingMatch: singingTerms.test(normalizePreferenceText(negativePreferenceText)),
+        line: `- 名前: ${names} | 役職: ${employee.title_ja || employee.title || '未登録'} | 性別: ${gender} | 専門知識（プロフィール）: ${skills} | 技能表: ${skillSheet} | 現場: ${currentSite} | 趣味・興味: ${interests} | 部署: ${departmentJa[employee.group_key] || employee.department || '未登録'} | 紹介: ${employee.bio_ja || employee.bio || '未登録'} | 詳細: ${details.join('、') || '未登録'}`
+      };
+    });
+    const selectedEmployeeInfoRows = isSingingPreferenceQuery
+      ? employeeInfoRows.filter((row) => row.positiveSingingMatch && !row.negativeSingingMatch)
+      : employeeInfoRows;
+    const employeeInfo = selectedEmployeeInfoRows.map((row) => row.line).join('\n') || (isSingingPreferenceQuery ? '該当する肯定的な登録なし' : '未登録');
 
     // 调用你们公司的API
     const response = await fetch('https://aigw.ldjp-ai.link/chat/completions', {
@@ -86,7 +107,7 @@ router.post('/chat', async (req, res) => {
         messages: [
           {
             role: 'user',
-            content: `あなたは人材派遣会社のHR助手です。以下の従業員情報に基づいてユーザーの質問に答えてください。\n\n従業員リスト：\n${employeeInfo}\n\n技能レベルの意味：☆＝得意で人に教えられる、○＝一人で対応できる、△＝入門レベルで支援が必要なことがある、↑＝未経験だが学びたい、技能表に記載なし＝経験・知識の登録なし。↑や記載なしを「できる」として推薦しないでください。\n\n技能に関する推薦ルール：\n- 「Javaが得意な人」なら☆を優先し、必要に応じて○も別のレベルとして示してください。\n- 「Javaを知っている人」「少しできる人」なら△以上を候補にし、各人の記号とレベルを明記してください。\n- 「Javaを学びたい人」「一緒に学べる人」なら↑の人を候補にしてください。スキルを教えられる相手も聞かれた場合は☆の人を案内してください。\n- 該当する登録がなければ、見つからないと伝えてください。\n\n詳細紹介の項目はラベルで意味を区別してください。「好き・得意なこと」は肯定情報、「嫌い・苦手なこと」は否定情報です。\n\n興味・嗜好に関する検索ルール：\n- 「Xが好きな人」「Xに興味がある人」「Xが得意な人」を探すときは、該当する肯定情報が登録されている人だけを候補にしてください。\n- 「嫌い・苦手なこと」にXが書かれている人を、Xが好き・得意・興味ありの候補に絶対に含めないでください。否定情報を肯定の根拠にしたり、肯定情報として言い換えたりしないでください。\n- 同じ項目が肯定欄と否定欄の両方にある場合、その人は肯定検索の候補から除外してください。\n- 条件に合う肯定情報がない場合は、該当者なしと回答してください。\n\nユーザーの質問：${message}\n\n回答ガイドライン：\n- 該当する従業員がいる場合、従業員リストに記載された正確な氏名を必ず本文に含めてください。名前を含めた短い要約を先に書き、役職や質問に関係する理由だけを簡潔に説明してください。\n- 詳細情報を聞かれた場合は、専門知識、趣味、性別、現場など質問に関連する情報を含めてください。\n- 回答はユーザーの質問と同じ言語で書いてください。`
+            content: `あなたは人材派遣会社のHR助手です。以下の従業員情報に基づいてユーザーの質問に答えてください。\n\n従業員リスト：\n${employeeInfo}\n\n技能レベルの意味：☆＝得意で人に教えられる、○＝一人で対応できる、△＝入門レベルで支援が必要なことがある、↑＝未経験だが学びたい、技能表に記載なし＝経験・知識の登録なし。↑や記載なしを「できる」として推薦しないでください。\n\n技能に関する推薦ルール：\n- 「Javaが得意な人」なら☆を優先し、必要に応じて○も別のレベルとして示してください。\n- 「Javaを知っている人」「少しできる人」なら△以上を候補にし、各人の記号とレベルを明記してください。\n- 「Javaを学びたい人」「一緒に学べる人」なら↑の人を候補にしてください。スキルを教えられる相手も聞かれた場合は☆の人を案内してください。\n- 該当する登録がなければ、見つからないと伝えてください。\n\n詳細紹介の項目はラベルで意味を区別してください。「好き・得意なこと」は肯定情報、「嫌い・苦手なこと」は否定情報です。\n\n興味・嗜好に関する検索ルール：\n- 「Xが好きな人」「Xに興味がある人」「趣味がXの人」「Xが得意な人」（例：「喜欢唱歌」「兴趣是唱歌」）を探すときは、「好き・得意なこと」と「趣味・興味」の両方を検索してください。どちらか一方にXの肯定情報があれば候補に含め、質問が「好き」でも趣味欄を、「趣味・興味」でも好き・得意欄を必ず確認してください。\n- 従業員情報には中国語と日本語の両方が含まれます。両方の値を検索し、片方の言語だけで判断しないでください。言語が違っても意味で照合し、「唱歌」は「歌」「歌うこと」などと同じ趣味として扱ってください。\n- 歌やカラオケの肯定検索では、従業員リストは「好き・得意なこと」または「趣味・興味」に歌・カラオケの肯定記録がある人に絞られています。リストに該当者がいる場合は、該当者なしと回答せず、その人たちを必ず回答してください。\n- この対応は歌に限らず、質問されたXすべてに適用してください。「嫌い・苦手なこと」にXが書かれている人を、Xが好き・得意・興味ありの候補に絶対に含めないでください。否定情報を肯定の根拠にしたり、肯定情報として言い換えたりしないでください。\n- 同じ項目が肯定欄と否定欄の両方にある場合、その人は肯定検索の候補から除外してください。\n- 条件に合う肯定情報がない場合は、該当者なしと回答してください。\n\nユーザーの質問：${message}\n\n回答ガイドライン：\n- 該当する従業員がいる場合、従業員リストに記載された正確な氏名を必ず本文に含めてください。名前を含めた短い要約を先に書き、役職や質問に関係する理由だけを簡潔に説明してください。\n- 詳細情報を聞かれた場合は、専門知識、趣味、性別、現場など質問に関連する情報を含めてください。\n- 回答はユーザーの質問と同じ言語で書いてください。`
           }
         ]
       })
@@ -105,8 +126,10 @@ router.post('/chat', async (req, res) => {
       return res.status(502).json({ error: answerInJapanese ? '有効な回答を取得できませんでした。' : 'AI 没有返回有效回答。' });
     }
     const normalizedReply = reply.trim();
+    const normalizeMentionName = (value) => normalizeName(value).replace(/[杨]/g, '楊').replace(/[鲁]/g, '魯');
+    const normalizedReplyForNames = normalizeMentionName(normalizedReply);
     const mentionedEmployees = employees.filter((employee) =>
-      [employee.name, employee.name_ja].filter(Boolean).some((name) => normalizedReply.includes(name))
+      [employee.name, employee.name_ja].filter(Boolean).some((name) => normalizedReplyForNames.includes(normalizeMentionName(name)))
     );
     const employeeMatches = mentionedEmployees.map((employee) => {
       const importedEmployeeSkills = [employee.name, employee.name_ja]
