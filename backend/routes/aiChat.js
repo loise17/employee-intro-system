@@ -32,12 +32,22 @@ router.post('/chat', async (req, res) => {
       importedSkillsByEmployee.get(key).push(record);
     }
     const departmentJa = {
-      dev1: '開発本部', dev2: 'プラットフォーム開発部', hr: '管理部', network: 'ネットワーク開発部', kagoshima: '鹿児島開発センター', board: '取締役会', sales: '営業部'
+      dev1: '開発本部', dev2: 'プラットフォーム開発部', hr: '管理部', network: 'ネットワーク開発部', kagoshima: '鹿児島開発センター', board: '取締役会', sales: '営業部', newbiz: '新規ビジネス企画室'
     };
     const departmentZh = {
-      dev1: '开发本部', dev2: 'プラットフォーム開発部', hr: '管理部', network: 'ネットワーク開発部', kagoshima: '鹿児島開発センター', board: '取締役会', sales: '営業部'
+      dev1: '开发本部', dev2: 'プラットフォーム開発部', hr: '管理部', network: 'ネットワーク開発部', kagoshima: '鹿児島開発センター', board: '取締役会', sales: '営業部', newbiz: '新規ビジネス企画室'
     };
     const singingTerms = /唱歌|歌唱|歌う|歌|卡拉[\s-]*ok|カラオケ|karaoke|karaok|sing(?:ing)?/iu;
+    const flattenPreferenceText = (value) => {
+      if (Array.isArray(value)) return value.map(flattenPreferenceText).filter(Boolean).join(' ');
+      if (value && typeof value === 'object') return Object.values(value).map(flattenPreferenceText).filter(Boolean).join(' ');
+      return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+    };
+    const normalizePreferenceText = (value) => flattenPreferenceText(value)
+      .normalize('NFKC')
+      .toLocaleLowerCase()
+      .replace(/[\s\p{P}\p{Z}]+/gu, '');
+    const hasSingingTerm = (value) => singingTerms.test(normalizePreferenceText(value));
     const negativePreferenceQuery = /不喜欢|不喜歡|讨厌|討厭|不感兴趣|不感興趣|嫌い|苦手|dislike|hate|not\s+interested/iu.test(message);
     const positivePreferenceQuery = /喜欢|喜歡|感兴趣|感興趣|兴趣|興趣|爱好|愛好|好き|趣味|like|interest|hobby|enjoy/iu.test(message);
     const isSingingPreferenceQuery = positivePreferenceQuery && !negativePreferenceQuery && singingTerms.test(message);
@@ -47,7 +57,7 @@ router.post('/chat', async (req, res) => {
       const skills = Array.isArray(employee.skills) && employee.skills.length
         ? employee.skills.map((skill) => `${employee.skill_ratings?.[skill] || ''} ${skill}`.trim()).join(', ')
         : '未填写';
-      const importedInterests = Array.isArray(employee.interests) ? employee.interests.join('、') : '';
+      const importedInterests = flattenPreferenceText(employee.interests);
       const interests = detailsJa[2] || detailsZh[2] || importedInterests || '未填写';
       const gender = employee.gender || '未知';
       const currentSite = employee.current_site || '未分配';
@@ -78,15 +88,15 @@ router.post('/chat', async (req, res) => {
         ? uniqueImportedSkills.map((item) => `${item.skill_name} ${item.symbol}`).join('、')
         : '登録なし';
       const names = employee.name_ja && employee.name_ja !== employee.name ? `${employee.name} / ${employee.name_ja}` : employee.name;
-      const positivePreferenceText = [detailsZh[0], detailsJa[0], detailsZh[2], detailsJa[2], importedInterests]
+      const positivePreferenceText = [detailsZh[0], detailsJa[0], detailsZh[2], detailsJa[2], employee.interests]
+        .map(flattenPreferenceText)
         .filter(Boolean)
         .join(' ');
-      const negativePreferenceText = [detailsZh[1], detailsJa[1]].filter(Boolean).join(' ');
-      const normalizePreferenceText = (value) => String(value || '').normalize('NFKC').toLocaleLowerCase();
+      const negativePreferenceText = [detailsZh[1], detailsJa[1]].map(flattenPreferenceText).filter(Boolean).join(' ');
       return {
         employee,
-        positiveSingingMatch: singingTerms.test(normalizePreferenceText(positivePreferenceText)),
-        negativeSingingMatch: singingTerms.test(normalizePreferenceText(negativePreferenceText)),
+        positiveSingingMatch: hasSingingTerm(positivePreferenceText),
+        negativeSingingMatch: hasSingingTerm(negativePreferenceText),
         line: `- 名前: ${names} | 役職: ${employee.title_ja || employee.title || '未登録'} | 性別: ${gender} | 専門知識（プロフィール）: ${skills} | 技能表: ${skillSheet} | 現場: ${currentSite} | 趣味・興味: ${interests} | 部署: ${departmentJa[employee.group_key] || employee.department || '未登録'} | 紹介: ${employee.bio_ja || employee.bio || '未登録'} | 詳細: ${details.join('、') || '未登録'}`
       };
     });
@@ -125,13 +135,25 @@ router.post('/chat', async (req, res) => {
     if (typeof reply !== 'string' || !reply.trim()) {
       return res.status(502).json({ error: answerInJapanese ? '有効な回答を取得できませんでした。' : 'AI 没有返回有效回答。' });
     }
-    const normalizedReply = reply.trim();
+    let normalizedReply = reply.trim();
+    const singingPreferenceEmployees = isSingingPreferenceQuery
+      ? selectedEmployeeInfoRows.map((row) => row.employee)
+      : [];
+    if (singingPreferenceEmployees.length) {
+      const candidateNames = singingPreferenceEmployees.map((employee) => employee.name_ja || employee.name);
+      const normalizedReplyForCandidates = normalizeName(normalizedReply);
+      const missingNames = candidateNames.filter((name) => !normalizedReplyForCandidates.includes(normalizeName(name)));
+      if (missingNames.length) {
+        const label = answerInJapanese ? '歌やカラオケが好きな人として登録されています' : '资料中登记喜欢唱歌或卡拉 OK 的员工有';
+        normalizedReply = `${normalizedReply}\n\n${label}：${missingNames.join('、')}。`;
+      }
+    }
     const normalizeMentionName = (value) => normalizeName(value).replace(/[杨]/g, '楊').replace(/[鲁]/g, '魯');
     const normalizedReplyForNames = normalizeMentionName(normalizedReply);
     const mentionedEmployees = employees.filter((employee) =>
       [employee.name, employee.name_ja].filter(Boolean).some((name) => normalizedReplyForNames.includes(normalizeMentionName(name)))
     );
-    const employeeMatches = mentionedEmployees.map((employee) => {
+    const employeeMatches = [...new Map([...mentionedEmployees, ...singingPreferenceEmployees].map((employee) => [employee.id, employee])).values()].map((employee) => {
       const importedEmployeeSkills = [employee.name, employee.name_ja]
         .filter(Boolean)
         .flatMap((name) => importedSkillsByEmployee.get(normalizeName(name)) || []);

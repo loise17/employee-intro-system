@@ -146,7 +146,7 @@ async function initializeDatabase() {
   if (count === 0) {
   const now = new Date().toISOString();
   const seeds = [
-    ['EMP001', '朱勇红', '部长', '开发本部', 'dev1', 'PRODUCT & STRATEGY', '连接用户需求与产品方向，推动团队把复杂问题转化为简单、可靠的解决方案。', 'images/zhu-yonghong.jpg', ['Java', 'Spring Boot', 'Docker']],
+    ['EMP001', '朱勇红', '部长', '新規ビジネス企画室', 'newbiz', 'NEW BUSINESS PLANNING DIRECTOR', '连接用户需求与产品方向，推动团队把复杂问题转化为简单、可靠的解决方案。', 'images/zhu-yonghong.jpg', ['Java', 'Spring Boot', 'Docker']],
     ['EMP002', '金世云', '项目负责人', 'プラットフォーム開発部', 'dev2', 'PROJECT LEAD', '负责系统架构与工程质量，关注安全、性能以及可以长期演进的技术基础。', '', []],
     ['EMP003', '廖材美', '人事部经理', '管理部', 'hr', 'HR MANAGER', '负责员工招聘、人才培养与组织沟通，关注员工成长和团队协作，为公司的持续发展提供可靠的人才支持。', '', []],
     ['EMP004', '汤寿禄', '技术负责人', 'ネットワーク開発部', 'network', 'NETWORK ENGINEERING LEAD', '', '', []]
@@ -172,6 +172,39 @@ async function initializeDatabase() {
     SET name = '金世云', name_ja = '金世云', title = '项目负责人',
         title_ja = 'プロジェクト責任者', english_role = 'PROJECT LEAD', updated_at = $1
     WHERE id = 'EMP002' AND name = '张媛媛'`, [new Date().toISOString()]);
+
+  const migrationNow = new Date().toISOString();
+  await database.query(`UPDATE employees
+    SET department = '新規ビジネス企画室', group_key = 'newbiz', title = '部长',
+        title_ja = '部長', english_role = 'NEW BUSINESS PLANNING DIRECTOR', updated_at = $1
+    WHERE name IN ('朱勇红', '朱永红') OR name_ja IN ('朱勇红', '朱永红')`, [migrationNow]);
+
+  let { rows: [developmentHead] } = await database.query(
+    `SELECT id FROM employees WHERE name = '黄東明' OR name_ja = '黄とう明'
+     ORDER BY CASE WHEN group_key = 'dev1' THEN 0 ELSE 1 END LIMIT 1`
+  );
+  if (!developmentHead) {
+    ({ rows: [developmentHead] } = await database.query(
+      `SELECT id FROM employees
+       WHERE group_key = 'dev1' AND (title ILIKE '%部长%' OR title_ja ILIKE '%部長%')
+         AND name NOT IN ('朱勇红', '朱永红')
+       ORDER BY id LIMIT 1`
+    ));
+  }
+  if (developmentHead) {
+    await database.query(`UPDATE employees
+      SET name = '黄東明', name_ja = '黄東明', title = '部长', title_ja = '部長',
+          department = '开发本部', group_key = 'dev1', english_role = 'DEVELOPMENT HQ DIRECTOR',
+          photo = '', updated_at = $1
+      WHERE id = $2`, [migrationNow, developmentHead.id]);
+  } else {
+    const { rows: [{ next: nextNumber }] } = await database.query("SELECT COALESCE(MAX(SUBSTRING(id FROM 4)::integer), 0) + 1 AS next FROM employees WHERE id ~ '^EMP[0-9]+$'");
+    const id = `EMP${String(nextNumber).padStart(3, '0')}`;
+    await database.query(`INSERT INTO employees
+      (id, name, title, department, group_key, english_role, photo, details, name_ja, title_ja, details_ja, created_at, updated_at)
+      VALUES ($1, '黄東明', '部长', '开发本部', 'dev1', 'DEVELOPMENT HQ DIRECTOR', '', $2::jsonb, '黄東明', '部長', $2::jsonb, $3, $3)`,
+    [id, JSON.stringify(Array(8).fill('')), migrationNow]);
+  }
 
   const networkLeadName = '汤寿禄';
   const { rows: [networkLead] } = await database.query(
@@ -275,7 +308,7 @@ async function initializeDatabase() {
   }
 }
 
-const groups = new Set(['dev1', 'dev2', 'hr', 'network', 'kagoshima', 'board', 'sales']);
+const groups = new Set(['dev1', 'dev2', 'hr', 'network', 'kagoshima', 'board', 'sales', 'newbiz']);
 const genders = new Set(['未知', '男', '女']);
 const selectEmployees = `
   SELECT * FROM employees
