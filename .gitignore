@@ -2,3 +2,6 @@
 .env.*
 !.env.example
 node_modules/
+backend/data/employees.sqlite
+backend/data/employees.sqlite-shm
+backend/data/employees.sqlite-wal
